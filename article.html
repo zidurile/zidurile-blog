@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文章 · zidurile</title>
+  <meta name="description" content="zidurile 博客文章。">
+  <meta name="theme-color" content="#a31f34">
+  <link rel="icon" type="image/jpeg" href="assets/img/avatar.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("zidurile-theme");
+        var dark = t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="article">
+  <a class="skip-link" href="#main">跳到正文</a>
+  <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__bar" id="scrollBar"></div></div>
+  <div id="preloader" class="preloader"></div>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main">
+    <div class="article-shell">
+      <div class="container">
+        <div class="article-grid">
+          <div id="article-root"></div>
+          <aside id="toc-root" aria-label="文章目录"></aside>
+        </div>
+        <div style="max-width:1040px;margin:22px auto 0;display:flex;justify-content:flex-start">
+          <a class="read-more" href="index.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px"><path d="M20 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+            返回首页
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <div id="search-overlay"></div>
+
+  <script src="assets/js/posts.js"></script>
+  <script src="assets/js/site.js"></script>
+</body>
+</html>

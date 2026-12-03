@@ -1,0 +1,9 @@
+# Open Design 内部文件，不随博客发布
+.od-skills/
+.od-frames/
+.file-versions/
+*.artifact.json
+
+# 原始素材（头像已放入 assets/img/avatar.jpg）
+/*.jpg
+/*.md

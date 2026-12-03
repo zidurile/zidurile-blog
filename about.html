@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>关于 · zidurile</title>
+  <meta name="description" content="关于 zidurile：网络安全、电子取证与大数据的学习者与记录者。">
+  <meta name="theme-color" content="#a31f34">
+  <link rel="icon" type="image/jpeg" href="assets/img/avatar.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("zidurile-theme");
+        var dark = t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="about">
+  <a class="skip-link" href="#main">跳到正文</a>
+  <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__bar" id="scrollBar"></div></div>
+  <div id="preloader" class="preloader"></div>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main">
+    <div class="page-head">
+      <div class="container container--narrow">
+        <span class="eyebrow">About</span>
+        <h1 class="page-head__title">关于</h1>
+        <p class="page-head__desc">一个把攻防、取证和数据放在同一张桌子上的人。</p>
+      </div>
+    </div>
+
+    <div class="about">
+      <div class="container container--narrow">
+        <section class="about-hero">
+          <img class="about-hero__avatar" src="assets/img/avatar.jpg" alt="zidurile 的头像：电次" width="128" height="128">
+          <div>
+            <h2 class="about-hero__name">zidurile</h2>
+            <p class="about-hero__tag">Security · Forensics · Data</p>
+            <p class="about-hero__bio">白天在流量和日志里找异常，晚上把内存镜像翻来覆去看。比起“用了什么工具”，更在意“为什么这样判断”。偶尔也把算法竞赛的题解写下来，这个博客用来存放那些值得写清楚的复现、笔记和取舍。</p>
+            <div class="chip-row" style="margin-top:18px">
+              <span class="chip"><b id="aboutPosts">1</b>&nbsp;篇文章</span>
+              <span class="chip"><b id="aboutTags">10</b>&nbsp;个标签</span>
+              <span class="chip"><b id="aboutCats">1</b>&nbsp;个分类</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <h2 class="about-section__title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>
+            现在关注
+          </h2>
+          <div class="focus-grid">
+            <article class="focus-card">
+              <div class="focus-card__num">01 / SECURITY</div>
+              <h3 class="focus-card__title">网络安全的攻与防</h3>
+              <p class="focus-card__text">Web 漏洞复现、日志侧检测、eBPF 观测。习惯从数据流出发，而不是从 payload 出发。</p>
+            </article>
+            <article class="focus-card">
+              <div class="focus-card__num">02 / FORENSICS</div>
+              <h3 class="focus-card__title">电子取证的线索与时间线</h3>
+              <p class="focus-card__text">Windows 内存、Web 日志、文件系统痕迹。先把证据固定，再谈推断和结论。</p>
+            </article>
+            <article class="focus-card">
+              <div class="focus-card__num">03 / DATA</div>
+              <h3 class="focus-card__title">大数据里的提问方式</h3>
+              <p class="focus-card__text">用 DuckDB 与小团队友好的方案，把“大数据”还原成一个个能回答的问题。</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <h2 class="about-section__title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="m6 11 6-6 6 6"/></svg>
+            一点经历
+          </h2>
+          <ul class="about-timeline">
+            <li>
+              <div class="about-timeline__year">2026 · NOW</div>
+              <div class="about-timeline__title">持续写复现与复盘</div>
+              <p class="about-timeline__text">把靶场练习、应急演练和数据分析过程整理成可复核的笔记。</p>
+            </li>
+            <li>
+              <div class="about-timeline__year">2025</div>
+              <div class="about-timeline__title">从“会用工具”到“解释证据”</div>
+              <p class="about-timeline__text">开始系统学习内存取证与日志时间线，关注结论的可复现性。</p>
+            </li>
+            <li>
+              <div class="about-timeline__year">2024</div>
+              <div class="about-timeline__title">Web 安全与 CTF 入门</div>
+              <p class="about-timeline__text">在靶场里踩坑，学习注入、文件上传与权限绕过的基本原理。</p>
+            </li>
+            <li>
+              <div class="about-timeline__year">更早</div>
+              <div class="about-timeline__title">对“数据背后的故事”产生兴趣</div>
+              <p class="about-timeline__text">从表格和日志开始，逐渐走到分析与工程之间。</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="about-section">
+          <h2 class="about-section__title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>
+            常用工具
+          </h2>
+          <div class="chip-row">
+            <span class="chip">Volatility</span>
+            <span class="chip">Wireshark</span>
+            <span class="chip">Burp Suite</span>
+            <span class="chip">sqlmap</span>
+            <span class="chip">YARA</span>
+            <span class="chip">eBPF / bpftrace</span>
+            <span class="chip">DuckDB</span>
+            <span class="chip">Parquet</span>
+            <span class="chip">Python</span>
+            <span class="chip">Go</span>
+            <span class="chip">Linux</span>
+            <span class="chip">Git</span>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <h2 class="about-section__title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+            怎么找到我
+          </h2>
+          <div class="chip-row">
+            <a class="chip" href="https://github.com/" target="_blank" rel="noopener">GitHub（占位链接）</a>
+            <a class="chip" href="mailto:hello@example.com">hello@example.com（占位）</a>
+            <a class="chip" href="tutorial.html">博客使用教程</a>
+          </div>
+          <p class="section-desc" style="margin-top:16px;font-size:0.86rem">以上联系方式仍为占位配置，可在 <code>assets/js/posts.js</code> 与 <code>about.html</code> 中替换成你自己的信息。</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <div id="search-overlay"></div>
+
+  <script src="assets/js/posts.js"></script>
+  <script src="assets/js/site.js"></script>
+</body>
+</html>

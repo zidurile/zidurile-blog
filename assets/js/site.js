@@ -1,0 +1,778 @@
+/* =========================================================
+   zidurile — 站点脚本
+   负责：顶部导航、主题、搜索、预加载、打字机、各页面渲染
+   ========================================================= */
+(function () {
+  "use strict";
+
+  var SITE = window.SITE || {};
+  var POSTS = (window.POSTS || []).slice().sort(function (a, b) {
+    return String(b.date).localeCompare(String(a.date));
+  });
+
+  var THEME_KEY = "zidurile-theme";
+  var body = document.body;
+  var page = body ? body.dataset.page : "";
+
+  /* ---------------- 基础工具 ---------------- */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function encodeSlug(slug) { return encodeURIComponent(slug); }
+  function articleHref(post) { return "article.html?slug=" + encodeSlug(post.slug); }
+
+  function stripHtml(html) {
+    var div = document.createElement("div");
+    div.innerHTML = html || "";
+    return (div.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function readingTime(html) {
+    var text = stripHtml(html);
+    var cjk = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+    var words = (text.replace(/[\u4e00-\u9fa5]/g, " ").match(/[A-Za-z0-9_]+/g) || []).length;
+    var minutes = Math.ceil(cjk / 400 + words / 220);
+    return Math.max(1, minutes);
+  }
+
+  function dateLong(dateStr) {
+    var d = new Date(dateStr + "T00:00:00");
+    if (isNaN(d.getTime())) return dateStr;
+    return d.getFullYear() + " 年 " + (d.getMonth() + 1) + " 月 " + d.getDate() + " 日";
+  }
+  function dateShort(dateStr) {
+    return String(dateStr || "").slice(0, 10);
+  }
+  function monthDay(dateStr) {
+    return String(dateStr || "").slice(5, 10);
+  }
+
+  function unique(arr) {
+    var seen = {};
+    return arr.filter(function (v) {
+      if (seen[v]) return false;
+      seen[v] = true;
+      return true;
+    });
+  }
+
+  function tagCounts() {
+    var counts = {};
+    POSTS.forEach(function (p) {
+      (p.tags || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; });
+    });
+    return Object.keys(counts).map(function (name) {
+      return { name: name, count: counts[name] };
+    }).sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name); });
+  }
+
+  function categoryCounts() {
+    var counts = {};
+    POSTS.forEach(function (p) { counts[p.category] = (counts[p.category] || 0) + 1; });
+    return Object.keys(counts).map(function (name) {
+      return { name: name, count: counts[name] };
+    }).sort(function (a, b) { return b.count - a.count; });
+  }
+
+  function tagHref(name) { return "tags.html?tag=" + encodeURIComponent(name); }
+  function catHref(name) { return "categories.html?cat=" + encodeURIComponent(name); }
+
+  /* ---------------- 图标 ---------------- */
+  var ICON_PATHS = {
+    home: '<path d="M3 10.7 12 3l9 7.7"/><path d="M5.5 9.6V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.6"/><path d="M9.5 21v-6h5v6"/>',
+    archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+    tag: '<path d="M20.6 13.4 11 22l-8.3-8.3A2 2 0 0 1 2 12.3V4a2 2 0 0 1 2-2h8.3a2 2 0 0 1 1.4.6l7 7a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-6.4 8-6.4s8 2.2 8 6.4"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
+    sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
+    arrowDown: '<path d="M12 4v15"/><path d="m6 13 6 6 6-6"/>',
+    arrowRight: '<path d="M4 12h15"/><path d="m13 6 6 6-6 6"/>',
+    arrowLeft: '<path d="M20 12H5"/><path d="m11 18-6-6 6-6"/>',
+    arrowUp: '<path d="M12 20V5"/><path d="m6 11 6-6 6 6"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+    rss: '<path d="M4.5 11a8.5 8.5 0 0 1 8.5 8.5"/><path d="M4.5 4.5A15 15 0 0 1 19.5 19.5"/><circle cx="5.2" cy="18.8" r="1.3"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10.5h18"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7.2V12l3.2 2"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H5a1 1 0 0 0-1 1v8.5A1.5 1.5 0 0 0 5.5 15"/>',
+    check: '<path d="m4.5 12.5 5 5 10-11"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    link: '<path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.3"/><path d="M14 10.5a4 4 0 0 0-5.7 0L5.5 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
+    external: '<path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 6.6 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>',
+    shield: '<path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6Z"/><path d="m9 12 2 2 4-4.5"/>',
+    fingerprint: '<path d="M12 3a9 9 0 0 0-9 9c0 2 .4 3.4 1 5"/><path d="M12 7a5 5 0 0 0-5 5c0 3 .6 5 1.4 7"/><path d="M12 11a1.5 1.5 0 0 0-1.5 1.5c0 4 .8 6 1.5 8"/><path d="M12 3a9 9 0 0 1 9 9c0 2-.3 3.6-.8 5"/><path d="M12 7a5 5 0 0 1 5 5c0 2.4-.4 4.4-1 6.4"/><path d="M12 11a1.5 1.5 0 0 1 1.5 1.5c0 3-.4 5.2-1 7.5"/>',
+    database: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5V12c0 1.7 3.6 3 8 3s8-1.3 8-3V5.5"/><path d="M4 12v6.5c0 1.7 3.6 3 8 3s8-1.3 8-3V12"/>',
+    terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+    layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z"/><path d="M4 18.5V5.5"/><path d="M8 7h8"/>',
+    hash: '<path d="M9 3 7 21M17 3l-2 18M4 8h17M3 16h17"/>',
+    send: '<path d="m21 3-9.5 18-2.3-7.2L3 11.5 21 3Z"/><path d="m9.2 13.8 4.3-4.3"/>'
+  };
+
+  function icon(name, cls) {
+    var p = ICON_PATHS[name] || ICON_PATHS.link;
+    return '<svg class="' + (cls || "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + p + "</svg>";
+  }
+
+  function brandIcon(name, cls) {
+    var paths = {
+      github: '<path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85l-.01 2.75c0 .26.18.58.69.48A10 10 0 0 0 12 2Z"/>',
+      rss: '<circle cx="5.5" cy="18.5" r="1.6" fill="currentColor" stroke="none"/><path fill="currentColor" stroke="none" d="M4 4h2.2A13.8 13.8 0 0 1 20 17.8V20A16 16 0 0 0 4 4Zm0 6.2h2.2A7.6 7.6 0 0 1 13.8 18V20A9.8 9.8 0 0 0 4 10.2Z"/>'
+    };
+    if (name === "mail") return icon("mail", cls);
+    return '<svg class="' + (cls || "") + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (paths[name] || paths.rss) + "</svg>";
+  }
+
+  /* ---------------- 主题 ---------------- */
+  function initTheme() {
+    var btn = $("#themeToggle");
+    if (!btn) return;
+    syncThemeButton(btn);
+    btn.addEventListener("click", function () {
+      var isDark = document.documentElement.classList.contains("dark");
+      setTheme(!isDark);
+      syncThemeButton(btn);
+    });
+  }
+  function setTheme(isDark) {
+    document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+    try { localStorage.setItem(THEME_KEY, isDark ? "dark" : "light"); } catch (e) {}
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", isDark ? "#141519" : "#a31f34");
+  }
+  function syncThemeButton(btn) {
+    var isDark = document.documentElement.classList.contains("dark");
+    btn.innerHTML = isDark ? icon("sun") : icon("moon");
+    btn.setAttribute("aria-label", isDark ? "切换到浅色模式" : "切换到深色模式");
+    btn.setAttribute("title", isDark ? "浅色模式" : "深色模式");
+  }
+
+  /* ---------------- 顶部导航 ---------------- */
+  var NAV_ITEMS = [
+    { id: "home", label: "首页", href: "index.html", icon: "home" },
+    { id: "archives", label: "归档", href: "archives.html", icon: "archive" },
+    { id: "tags", label: "标签", href: "tags.html", icon: "tag" },
+    { id: "categories", label: "分类", href: "categories.html", icon: "folder" },
+    { id: "about", label: "关于", href: "about.html", icon: "user" }
+  ];
+
+  function renderHeader() {
+    var mount = $("#site-header");
+    if (!mount) return;
+    var active = page === "article" ? "" : page;
+    var links = NAV_ITEMS.map(function (item) {
+      var isActive = item.id === active ? " is-active" : "";
+      return '<li><a class="nav-link' + isActive + '" href="' + item.href + '">' + icon(item.icon) + "<span>" + item.label + "</span></a></li>";
+    }).join("");
+
+    mount.className = "site-header";
+    mount.innerHTML =
+      '<div class="container"><nav class="nav" aria-label="主导航">' +
+        '<a class="brand" href="index.html" aria-label="zidurile 首页"><span class="brand__mark">z</span>zidurile<span class="brand__dot">.</span></a>' +
+        '<div class="nav__right">' +
+          '<ul class="nav-links">' + links + "</ul>" +
+          '<button class="nav-icon" id="searchTrigger" type="button" aria-label="搜索文章" title="搜索（/）">' + icon("search") + "</button>" +
+          '<button class="nav-icon" id="themeToggle" type="button" aria-label="切换主题"></button>' +
+          '<button class="nav-icon nav-toggle" id="navToggle" type="button" aria-label="打开菜单" aria-expanded="false">' + icon("menu") + "</button>" +
+        "</div>" +
+      "</nav></div>";
+  }
+
+  /* ---------------- 移动端抽屉 ---------------- */
+  function renderDrawer() {
+    var drawer = document.createElement("div");
+    drawer.className = "drawer";
+    drawer.id = "navDrawer";
+    drawer.innerHTML =
+      '<div class="drawer__mask" data-close></div>' +
+      '<aside class="drawer__panel" aria-label="移动端菜单">' +
+        '<div class="drawer__head"><span class="drawer__title">导航</span>' +
+          '<button class="nav-icon" type="button" data-close aria-label="关闭菜单">' + icon("close") + "</button></div>" +
+        NAV_ITEMS.map(function (item) {
+          var isActive = item.id === page ? " is-active" : "";
+          return '<a class="drawer__link' + isActive + '" href="' + item.href + '">' + icon(item.icon) + "<span>" + item.label + "</span></a>";
+        }).join("") +
+        '<div class="drawer__stats">' +
+          '<a class="drawer__stat" href="tags.html"><b>' + tagCounts().length + "</b><span>标签</span></a>" +
+          '<a class="drawer__stat" href="categories.html"><b>' + categoryCounts().length + "</b><span>分类</span></a>" +
+          '<a class="drawer__stat" href="archives.html"><b>' + POSTS.length + "</b><span>文章</span></a>" +
+        "</div>" +
+      "</aside>";
+    document.body.appendChild(drawer);
+
+    function open() {
+      drawer.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+      var t = $("#navToggle");
+      if (t) t.setAttribute("aria-expanded", "true");
+    }
+    function close() {
+      drawer.classList.remove("is-open");
+      document.body.style.overflow = "";
+      var t = $("#navToggle");
+      if (t) t.setAttribute("aria-expanded", "false");
+    }
+    drawer.addEventListener("click", function (e) {
+      if (e.target.closest("[data-close]")) close();
+    });
+    var toggle = $("#navToggle");
+    if (toggle) toggle.addEventListener("click", open);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") close();
+    });
+  }
+
+  /* ---------------- 预加载 ---------------- */
+  function initPreloader() {
+    var el = $("#preloader");
+    if (!el) return;
+    var word = "zidurile.";
+    var html = "";
+    for (var i = 0; i < word.length; i++) {
+      var ch = word[i];
+      if (ch === ".") {
+        html += '<span class="preloader__letter preloader__dot" style="animation-delay:' + (i * 55) + 'ms">.</span>';
+      } else {
+        html += '<span class="preloader__letter" style="animation-delay:' + (i * 55) + 'ms">' + ch + "</span>";
+      }
+    }
+    el.innerHTML = '<div class="preloader__word" aria-hidden="true">' + html + "</div>" +
+      '<span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">正在加载 zidurile 博客</span>';
+
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var delay = reduced ? 120 : 1050;
+    function hide() {
+      el.classList.add("is-hidden");
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 500);
+    }
+    setTimeout(hide, delay);
+    window.addEventListener("load", function () { setTimeout(hide, Math.max(200, delay - 500)); });
+  }
+
+  /* ---------------- 打字机 ---------------- */
+  function initTyping() {
+    var target = $("#typing");
+    if (!target) return;
+    var lines = (SITE.heroSubtitles && SITE.heroSubtitles.length) ? SITE.heroSubtitles : ["记录学习、复现与一点胡思乱想。"];
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) { target.textContent = lines[0]; return; }
+
+    var lineIndex = 0, charIndex = 0, deleting = false;
+    var TYPE = 78, DELETE = 36, HOLD = 1700, GAP = 420;
+
+    function tick() {
+      var line = lines[lineIndex];
+      if (!deleting) {
+        charIndex++;
+        target.textContent = line.slice(0, charIndex);
+        if (charIndex >= line.length) {
+          deleting = true;
+          setTimeout(tick, HOLD);
+          return;
+        }
+        setTimeout(tick, TYPE);
+      } else {
+        charIndex--;
+        target.textContent = line.slice(0, charIndex);
+        if (charIndex <= 0) {
+          deleting = false;
+          lineIndex = (lineIndex + 1) % lines.length;
+          setTimeout(tick, GAP);
+          return;
+        }
+        setTimeout(tick, DELETE);
+      }
+    }
+    setTimeout(tick, 500);
+  }
+
+  /* ---------------- 滚动相关 ---------------- */
+  function initScroll() {
+    var header = $("#site-header");
+    var bar = $("#scrollBar");
+    function onScroll() {
+      var y = window.scrollY || document.documentElement.scrollTop;
+      if (header) header.classList.toggle("is-scrolled", y > 24);
+      if (bar) {
+        var h = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = h > 0 ? Math.min(100, (y / h) * 100) : 0;
+        bar.style.width = pct + "%";
+      }
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+  }
+
+  /* ---------------- 页脚 ---------------- */
+  function renderFooter() {
+    var mount = $("#site-footer");
+    if (!mount) return;
+    var start = new Date(SITE.startDate || "2026-12-03T00:00:00").getTime();
+    mount.className = "site-footer";
+    mount.innerHTML =
+      '<div class="container"><div class="footer-inner">' +
+        "<div>" +
+          '<div class="footer-brand"><span class="brand__mark">z</span>zidurile<span class="brand__dot">.</span></div>' +
+          '<p class="footer-desc">' + esc(SITE.description || "") + "</p>" +
+          '<div class="footer-runtime" aria-label="博客运行时长">博客已运行 <b id="rtDays">0</b> 天 <b id="rtHours">0</b> 小时 <b id="rtMinutes">0</b> 分 <b id="rtSeconds">0</b> 秒</div>' +
+        "</div>" +
+        "<div>" +
+          '<div class="footer-col__title">站内</div>' +
+          '<div class="footer-links">' +
+            '<a href="archives.html">' + icon("archive") + "归档</a>" +
+            '<a href="tags.html">' + icon("tag") + "标签</a>" +
+            '<a href="categories.html">' + icon("folder") + "分类</a>" +
+            '<a href="about.html">' + icon("user") + "关于</a>" +
+            '<a href="tutorial.html">' + icon("book") + "使用教程</a>" +
+          "</div>" +
+          '<div class="footer-col__title" style="margin-top:22px">联系</div>' +
+          '<div class="footer-links">' +
+            (SITE.social || []).map(function (s) {
+              return '<a href="' + esc(s.url) + '"' + (s.url.indexOf("http") === 0 ? ' target="_blank" rel="noopener"' : "") + ">" + brandIcon(s.icon) + esc(s.label) + "</a>";
+            }).join("") +
+          "</div>" +
+        "</div>" +
+      "</div>" +
+      '<div class="footer-bottom">' +
+        "<span>© " + new Date().getFullYear() + " zidurile · 用好奇心与耐心维护</span>" +
+        '<span>Redefine 风格静态复刻 · <a href="tutorial.html">更新与管理指南</a></span>' +
+      "</div></div>";
+
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    function tick() {
+      var diff = Math.max(0, Date.now() - start);
+      var days = Math.floor(diff / 86400000);
+      var hours = Math.floor((diff % 86400000) / 3600000);
+      var minutes = Math.floor((diff % 3600000) / 60000);
+      var seconds = Math.floor((diff % 60000) / 1000);
+      var d = $("#rtDays"), h = $("#rtHours"), m = $("#rtMinutes"), s = $("#rtSeconds");
+      if (d) d.textContent = days;
+      if (h) h.textContent = pad(hours);
+      if (m) m.textContent = pad(minutes);
+      if (s) s.textContent = pad(seconds);
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  /* ---------------- 首页 ---------------- */
+  function renderSidebar() {
+    var mount = $("#sidebar");
+    if (!mount) return;
+    var tCount = tagCounts().length;
+    var cCount = categoryCounts().length;
+    mount.innerHTML =
+      '<div class="profile-card">' +
+        '<img class="profile-card__avatar" src="' + esc(SITE.avatar) + '" alt="zidurile 的头像：电次" width="92" height="92">' +
+        '<h2 class="profile-card__name">' + esc(SITE.name) + "</h2>" +
+        '<span class="profile-card__level">' + icon("shield") + esc(SITE.level) + "</span>" +
+        '<p class="profile-card__bio">网络安全 / 电子取证 / 大数据。<br>把每一次复现都写清楚。</p>' +
+        '<div class="profile-stats">' +
+          '<a class="profile-stat" href="tags.html"><span class="profile-stat__num">' + tCount + '</span><span class="profile-stat__label">标签</span></a>' +
+          '<a class="profile-stat" href="categories.html"><span class="profile-stat__num">' + cCount + '</span><span class="profile-stat__label">分类</span></a>' +
+          '<a class="profile-stat" href="archives.html"><span class="profile-stat__num">' + POSTS.length + '</span><span class="profile-stat__label">文章</span></a>' +
+        "</div>" +
+      "</div>" +
+      '<div class="side-links">' +
+        '<div class="side-links__title">快速导航</div>' +
+        '<a class="side-link" href="archives.html">' + icon("archive") + "归档" + '<span class="side-link__count">' + POSTS.length + "</span></a>" +
+        '<a class="side-link" href="tags.html">' + icon("tag") + "标签" + '<span class="side-link__count">' + tCount + "</span></a>" +
+        '<a class="side-link" href="categories.html">' + icon("folder") + "分类" + '<span class="side-link__count">' + cCount + "</span></a>" +
+        '<a class="side-link" href="tutorial.html">' + icon("book") + "使用教程" + '<span class="side-link__count">→</span></a>' +
+      "</div>";
+  }
+
+  function postCard(post) {
+    return '<article class="post-card">' +
+      '<div class="post-card__top">' +
+        '<a class="post-card__cat" href="' + catHref(post.category) + '">' + icon("folder") + esc(post.category) + "</a>" +
+        '<span class="post-card__date">' + esc(dateShort(post.date)) + "</span>" +
+      "</div>" +
+      '<h2 class="post-card__title"><a href="' + articleHref(post) + '">' + esc(post.title) + "</a></h2>" +
+      '<p class="post-card__excerpt">' + esc(post.excerpt) + "</p>" +
+      '<div class="post-card__foot">' +
+        '<ul class="tag-row">' + (post.tags || []).map(function (t) {
+          return '<li><a class="tag" href="' + tagHref(t) + '">' + esc(t) + "</a></li>";
+        }).join("") + "</ul>" +
+        '<a class="read-more" href="' + articleHref(post) + '">阅读全文' + icon("arrowRight") + "</a>" +
+      "</div>" +
+    "</article>";
+  }
+
+  function initHome() {
+    renderSidebar();
+    var mount = $("#home-list");
+    if (!mount) return;
+    if (!POSTS.length) {
+      mount.innerHTML = emptyState("还没有文章", "在 posts.js 中添加第一篇吧。");
+      return;
+    }
+    mount.innerHTML =
+      '<div class="feed-head">' +
+        '<div><span class="eyebrow">Latest</span><h2 class="section-title">最新文章</h2></div>' +
+        '<a class="feed-head__link" href="archives.html">查看全部归档' + icon("arrowRight") + "</a>" +
+      "</div>" +
+      POSTS.map(postCard).join("");
+  }
+
+  function emptyState(title, text) {
+    return '<div class="empty-state">' + icon("search") + "<p><strong>" + esc(title) + "</strong><br>" + esc(text) + "</p></div>";
+  }
+
+  /* ---------------- 归档 ---------------- */
+  function initArchives() {
+    var mount = $("#archive-root");
+    if (!mount) return;
+    if (!POSTS.length) {
+      mount.innerHTML = emptyState("暂无归档", "发布文章后，这里会按年份自动整理。");
+      return;
+    }
+    var groups = {};
+    POSTS.forEach(function (p) {
+      var y = String(p.date).slice(0, 4);
+      (groups[y] = groups[y] || []).push(p);
+    });
+    var years = Object.keys(groups).sort(function (a, b) { return b.localeCompare(a); });
+    mount.innerHTML = years.map(function (y) {
+      var items = groups[y].map(function (p) {
+        return '<li class="archive-item"><a class="archive-link" href="' + articleHref(p) + '">' +
+          '<span class="archive-link__date">' + esc(monthDay(p.date)) + "</span>" +
+          '<span class="archive-link__title">' + esc(p.title) + "</span>" +
+          '<span class="archive-link__cat">' + esc(p.category) + "</span>" +
+        "</a></li>";
+      }).join("");
+      return '<h2 class="archive-year">' + y + ' <span class="archive-year__count">' + groups[y].length + " 篇</span></h2>" +
+        '<ul class="archive-list">' + items + "</ul>";
+    }).join("");
+  }
+
+  /* ---------------- 标签 ---------------- */
+  function initTags() {
+    var cloud = $("#tag-cloud");
+    var list = $("#tag-list");
+    if (!cloud || !list) return;
+    var tags = tagCounts();
+    var params = new URLSearchParams(window.location.search);
+    var active = params.get("tag");
+
+    if (!tags.length) {
+      cloud.innerHTML = '<p class="section-desc">还没有标签。</p>';
+      list.innerHTML = "";
+      return;
+    }
+    var counts = tags.map(function (t) { return t.count; });
+    var min = Math.min.apply(null, counts), max = Math.max.apply(null, counts);
+    cloud.innerHTML = tags.map(function (t) {
+      var size = max === min ? 1 : 0.9 + ((t.count - min) / (max - min)) * 0.46;
+      var isActive = active === t.name ? " is-active" : "";
+      return '<a class="tag-cloud__item' + isActive + '" href="' + tagHref(t.name) + '" style="font-size:' + size.toFixed(2) + 'rem">' +
+        '<span class="tag-cloud__name">#' + esc(t.name) + '</span><span class="tag-cloud__count">' + t.count + "</span></a>";
+    }).join("");
+
+    var filtered = active ? POSTS.filter(function (p) { return (p.tags || []).indexOf(active) !== -1; }) : POSTS;
+    var head = active
+      ? '<div class="filter-bar">筛选标签：<strong style="color:var(--text)">#' + esc(active) + "</strong>（" + filtered.length + ' 篇）<a class="filter-clear" href="tags.html">' + icon("close") + "清除筛选</a></div>"
+      : '<div class="filter-bar">全部文章（' + POSTS.length + " 篇）</div>";
+    list.innerHTML = head + (filtered.length
+      ? filtered.map(postCard).join("")
+      : emptyState("没有匹配的文章", "换一个标签试试。"));
+  }
+
+  /* ---------------- 分类 ---------------- */
+  function initCategories() {
+    var grid = $("#category-grid");
+    var list = $("#category-list");
+    if (!grid || !list) return;
+    var cats = categoryCounts();
+    var params = new URLSearchParams(window.location.search);
+    var active = params.get("cat");
+    var max = cats.reduce(function (m, c) { return Math.max(m, c.count); }, 1);
+    var iconMap = { "网络安全": "shield", "电子取证": "fingerprint", "大数据": "database", "学习笔记": "book", "算法竞赛": "terminal" };
+
+    if (!cats.length) {
+      grid.innerHTML = "";
+      list.innerHTML = emptyState("暂无分类", "给文章加上 category 字段就会自动归类。");
+      return;
+    }
+    grid.innerHTML = cats.map(function (c) {
+      var pct = Math.round((c.count / max) * 100);
+      return '<a class="category-card" href="' + catHref(c.name) + '">' +
+        '<span class="category-card__icon">' + icon(iconMap[c.name] || "folder") + "</span>" +
+        '<h2 class="category-card__name">' + esc(c.name) + "</h2>" +
+        '<span class="category-card__meta">' + c.count + " 篇文章</span>" +
+        '<span class="category-card__bar"><span style="width:' + pct + '%"></span></span>' +
+      "</a>";
+    }).join("");
+
+    var filtered = active ? POSTS.filter(function (p) { return p.category === active; }) : POSTS;
+    var head = active
+      ? '<div class="filter-bar">分类：<strong style="color:var(--text)">' + esc(active) + "</strong>（" + filtered.length + ' 篇）<a class="filter-clear" href="categories.html">' + icon("close") + "清除筛选</a></div>"
+      : '<div class="filter-bar">全部文章（' + POSTS.length + " 篇）</div>";
+    list.innerHTML = head + (filtered.length
+      ? filtered.map(postCard).join("")
+      : emptyState("该分类下暂无文章", "换一个分类看看。"));
+  }
+
+  /* ---------------- 关于 ---------------- */
+  function initAbout() {
+    var map = { aboutTags: tagCounts().length, aboutCats: categoryCounts().length, aboutPosts: POSTS.length };
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = map[id];
+    });
+  }
+
+  /* ---------------- 文章 ---------------- */
+  function initArticle() {
+    var host = $("#article-root");
+    if (!host) return;
+    var slug = new URLSearchParams(window.location.search).get("slug");
+    var index = POSTS.findIndex(function (p) { return p.slug === slug; });
+    if (index === -1) {
+      host.innerHTML = '<div class="empty-state" style="margin:40px 0">' + icon("book") +
+        "<p><strong>没有找到这篇文章</strong><br>它可能被重命名或删除了。<br><a href=\"index.html\" style=\"color:var(--primary)\">回到首页</a></p></div>";
+      var tocHost = $("#toc-root");
+      if (tocHost) tocHost.innerHTML = "";
+      return;
+    }
+    var post = POSTS[index];
+    var newer = POSTS[index - 1];
+    var older = POSTS[index + 1];
+
+    document.title = post.title + " · zidurile";
+    var metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute("content", post.excerpt);
+
+    host.innerHTML =
+      '<article class="article">' +
+        '<header class="article__head">' +
+          '<a class="article__cat" href="' + catHref(post.category) + '">' + icon("folder") + esc(post.category) + "</a>" +
+          '<h1 class="article__title">' + esc(post.title) + "</h1>" +
+          '<div class="article__meta">' +
+            "<span>" + icon("calendar") + esc(dateLong(post.date)) + "</span>" +
+            "<span>" + icon("clock") + "约 " + readingTime(post.content) + " 分钟阅读</span>" +
+            (post.updated && post.updated !== post.date ? "<span>更新于 " + esc(dateLong(post.updated)) + "</span>" : "") +
+          "</div>" +
+          '<ul class="tag-row article__tags">' + (post.tags || []).map(function (t) {
+            return '<li><a class="tag" href="' + tagHref(t) + '">#' + esc(t) + "</a></li>";
+          }).join("") + "</ul>" +
+        "</header>" +
+        '<div class="prose" id="articleBody">' + post.content + "</div>" +
+        '<footer class="article__foot">' +
+          '<div class="copyright">' +
+            '<div class="copyright__title">' + icon("shield") + "版权与转载</div>" +
+            "<p>作者：zidurile</p>" +
+            "<p>本文首发于 zidurile 博客，转载请注明作者与出处。</p>" +
+            '<p>原文链接：<a href="' + articleHref(post) + '">' + esc(post.title) + "</a></p>" +
+          "</div>" +
+          '<div class="article-nav">' +
+            (older
+              ? '<a class="article-nav__item" href="' + articleHref(older) + '"><span class="article-nav__label">' + icon("arrowLeft") + " 上一篇</span><span class=\"article-nav__title\">" + esc(older.title) + "</span></a>"
+              : '<span></span>') +
+            (newer
+              ? '<a class="article-nav__item article-nav__item--next" href="' + articleHref(newer) + '"><span class="article-nav__label">下一篇 ' + icon("arrowRight") + '</span><span class="article-nav__title">' + esc(newer.title) + "</span></a>"
+              : '<span></span>') +
+          "</div>" +
+        "</footer>" +
+      "</article>";
+
+    buildToc(post);
+    addCopyButtons();
+    updateReadingProgress();
+  }
+
+  function buildToc(post) {
+    var tocHost = $("#toc-root");
+    var content = $("#articleBody");
+    if (!tocHost || !content) return;
+    var heads = $$("h2, h3", content);
+    if (!heads.length) {
+      tocHost.innerHTML = '<div class="toc"><div class="toc__title">目录</div><p class="toc__empty">本文暂无小标题。</p></div>';
+      return;
+    }
+    var items = heads.map(function (h, i) {
+      if (!h.id) h.id = "sec-" + (i + 1);
+      var level = h.tagName === "H3" ? "toc--h3" : "toc--h2";
+      return '<li class="' + level + '"><a href="#' + h.id + '">' + esc(h.textContent) + "</a></li>";
+    }).join("");
+    tocHost.innerHTML = '<nav class="toc" aria-label="文章目录"><div class="toc__title">目录</div><ul class="toc__list">' + items + "</ul></nav>";
+
+    var links = $$(".toc__list a", tocHost);
+    if (!("IntersectionObserver" in window)) return;
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) { a.classList.toggle("is-active", a.getAttribute("href") === "#" + entry.target.id); });
+      });
+    }, { rootMargin: "-88px 0px -70% 0px", threshold: 0 });
+    heads.forEach(function (h) { observer.observe(h); });
+  }
+
+  function addCopyButtons() {
+    $$("#articleBody pre").forEach(function (pre) {
+      var code = pre.querySelector("code");
+      if (!code) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "code-copy";
+      btn.innerHTML = icon("copy") + "<span>复制</span>";
+      btn.addEventListener("click", function () {
+        copyText(code.innerText).then(function (ok) {
+          btn.innerHTML = icon(ok ? "check" : "close") + "<span>" + (ok ? "已复制" : "失败") + "</span>";
+          if (ok) showToast("代码已复制到剪贴板");
+          setTimeout(function () { btn.innerHTML = icon("copy") + "<span>复制</span>"; }, 1800);
+        });
+      });
+      pre.appendChild(btn);
+    });
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function updateReadingProgress() {
+    var bar = $("#scrollBar");
+    if (!bar) return;
+  }
+
+  function showToast(msg) {
+    var toast = $(".toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.className = "toast";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add("is-visible");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () { toast.classList.remove("is-visible"); }, 1800);
+  }
+
+  /* ---------------- 搜索 ---------------- */
+  function initSearch() {
+    var mount = $("#search-overlay");
+    if (!mount) return;
+    mount.className = "search-overlay";
+    mount.innerHTML =
+      '<div class="search-panel" role="dialog" aria-modal="true" aria-label="站内搜索">' +
+        '<div class="search-field">' + icon("search") +
+          '<input class="search-input" id="searchInput" type="search" placeholder="搜索标题、标签或分类…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">' +
+          '<span class="search-hint">ESC</span>' +
+          '<button class="nav-icon" type="button" id="searchClose" aria-label="关闭搜索" style="width:30px;height:30px">' + icon("close") + "</button>" +
+        "</div>" +
+        '<div class="search-results" id="searchResults"></div>' +
+      "</div>";
+
+    var input = $("#searchInput");
+    var results = $("#searchResults");
+    var isOpen = false;
+
+    function search(q) {
+      q = (q || "").trim().toLowerCase();
+      if (!q) {
+        results.innerHTML = '<div class="search-empty">输入关键词，搜索 ' + POSTS.length + " 篇文章</div>";
+        return;
+      }
+      var hits = POSTS.filter(function (p) {
+        var hay = [p.title, p.excerpt, p.category].concat(p.tags || []).join(" ").toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+      if (!hits.length) {
+        results.innerHTML = '<div class="search-empty">没有找到与「' + esc(q) + '」相关的文章</div>';
+        return;
+      }
+      results.innerHTML = hits.slice(0, 12).map(function (p) {
+        return '<a class="search-result" href="' + articleHref(p) + '">' +
+          '<div class="search-result__title">' + esc(p.title) + "</div>" +
+          '<div class="search-result__meta"><span>' + esc(p.category) + "</span><span>" + esc(dateShort(p.date)) + "</span><span>" + (p.tags || []).map(esc).join(" · ") + "</span></div>" +
+        "</a>";
+      }).join("");
+    }
+
+    function open() {
+      isOpen = true;
+      mount.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+      input.value = "";
+      search("");
+      setTimeout(function () { input.focus(); }, 40);
+    }
+    function close() {
+      if (!isOpen) return;
+      isOpen = false;
+      mount.classList.remove("is-open");
+      document.body.style.overflow = "";
+    }
+
+    var triggers = [document.getElementById("searchTrigger")].filter(Boolean);
+    triggers.forEach(function (t) { t.addEventListener("click", open); });
+    $("#searchClose").addEventListener("click", close);
+    mount.addEventListener("click", function (e) { if (e.target === mount) close(); });
+    input.addEventListener("input", function () { search(input.value); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        var first = results.querySelector(".search-result");
+        if (first) window.location.href = first.getAttribute("href");
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") close();
+      var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
+      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); open(); }
+      else if (e.key === "/" && !typing && !isOpen) { e.preventDefault(); open(); }
+    });
+  }
+
+  /* ---------------- 启动 ---------------- */
+  function boot() {
+    renderHeader();
+    renderDrawer();
+    initTheme();
+    initPreloader();
+    initTyping();
+    initScroll();
+    initSearch();
+    renderFooter();
+
+    if (page === "home") initHome();
+    else if (page === "archives") initArchives();
+    else if (page === "tags") initTags();
+    else if (page === "categories") initCategories();
+    else if (page === "about") initAbout();
+    else if (page === "article") initArticle();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

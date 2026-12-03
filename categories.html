@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>分类 · zidurile</title>
+  <meta name="description" content="按分类浏览 zidurile 博客：算法竞赛、网络安全、电子取证、大数据。">
+  <meta name="theme-color" content="#a31f34">
+  <link rel="icon" type="image/jpeg" href="assets/img/avatar.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("zidurile-theme");
+        var dark = t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="categories">
+  <a class="skip-link" href="#main">跳到正文</a>
+  <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress__bar" id="scrollBar"></div></div>
+  <div id="preloader" class="preloader"></div>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main">
+    <div class="page-head">
+      <div class="container">
+        <span class="eyebrow">Categories</span>
+        <h1 class="page-head__title">分类</h1>
+        <p class="page-head__desc">算法竞赛、网络安全、电子取证、大数据，以及学习中顺手记下的东西。</p>
+      </div>
+    </div>
+    <section class="archive">
+      <div class="container">
+        <div class="category-grid" id="category-grid"></div>
+        <div class="home-feed" id="category-list" style="margin-top:34px"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <div id="search-overlay"></div>
+
+  <script src="assets/js/posts.js"></script>
+  <script src="assets/js/site.js"></script>
+</body>
+</html>

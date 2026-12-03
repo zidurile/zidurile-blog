@@ -1,0 +1,225 @@
+/* =========================================================
+   zidurile 博客数据文件
+   新增 / 编辑 / 删除文章，只需要改这个文件里的 POSTS 数组。
+   字段说明见 tutorial.html 第三节。
+   ========================================================= */
+
+window.SITE = {
+  name: "zidurile",
+  title: "zidurile",
+  tagline: "网络安全 · 电子取证 · 大数据",
+  description: "记录网络安全的攻与防、电子取证的线索与时间线，以及大数据里那些值得被问的问题。",
+  avatar: "assets/img/avatar.jpg",
+  level: "Lv. 6 · 线索收集者",
+  startDate: "2026-12-03T00:00:00",
+  heroSubtitles: [
+    "在日志与内存之间寻找真相。",
+    "网络安全 · 电子取证 · 大数据。",
+    "把零散的线索，串成一条时间线。",
+    "记录学习、复现与一点胡思乱想。"
+  ],
+  social: [
+    { icon: "github", label: "GitHub", url: "https://github.com/" },
+    { icon: "mail", label: "邮箱", url: "mailto:hello@example.com" }
+  ]
+};
+
+window.POSTS = [
+  {
+    slug: "nowcoder-round-172",
+    title: "牛客周赛 Round 172（A~D）",
+    date: "2026-12-03",
+    category: "算法竞赛",
+    tags: ["牛客", "题解", "算法", "动态规划", "字符串", "思维", "数学", "模拟", "矩阵", "奇偶性"],
+    excerpt: "牛客周赛 172 的 A~D 题思路与代码。能力有限，暂时还没摸到 E、F，先把这四题的过程记录下来。",
+    content: `
+      <p class="lead">因本人精力和能力实在有限，周赛的题目目前最多只能做到 D 题，等自己能力更强了应该会渐渐进击 E 和 F。此次周赛就先写一个 A~D 的 wp，记录题意、思路和代码。</p>
+
+      <h2>A. qc 的等比数列</h2>
+      <p>题目链接：<a href="https://ac.nowcoder.com/acm/contest/144191/A" target="_blank" rel="noopener">牛客网 · Round 172 A</a></p>
+
+      <h3>题意</h3>
+      <p>给定两个正整数 <code>a</code>、<code>b</code>，在它们中间填入一个正整数 <code>x</code>，得到 <code>a, x, b</code>。要求每对相邻的数中，较大的数都是较小数的两倍。请计算可以填入的不同正整数 <code>x</code> 的个数。</p>
+      <p>输入两个整数 <code>a, b (1 ≤ a, b ≤ 100)</code>，表示两端的数。输出一个整数，表示可以填入的不同正整数个数。</p>
+      <p>例如输入 <code>6 6</code>，可以填入 3 或 12，得到 <code>6, 3, 6</code> 或 <code>6, 12, 6</code>，输出 2。输入 <code>3 12</code> 时只有 <code>x = 6</code> 满足两对相邻数的要求，输出 1；输入 <code>3 5</code> 输出 0。</p>
+
+      <h3>思路</h3>
+      <p>就是一个很正常的模拟签到题，不过要稍微进行一些分类讨论，判断余数与奇偶。</p>
+      <ul>
+        <li><strong>a = b 且为偶数</strong>：<code>x</code> 可以取 <code>a/2</code>，也可以取 <code>2a</code>，共 2 种。</li>
+        <li><strong>a = b 且为奇数</strong>：<code>x</code> 只能取 <code>2a</code>，共 1 种。</li>
+        <li><strong>a ≠ b</strong>：设较大数为 <code>max</code>、较小数为 <code>min</code>。要让两对都满足“大 = 2 × 小”，必须有 <code>max = 4 × min</code>，此时 <code>x = 2 × min</code>，只有 1 种；否则为 0 种。</li>
+      </ul>
+
+      <h3>代码</h3>
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+using i64 =long long;
+int main(){
+    i64 a,b;
+    cin&gt;&gt;a&gt;&gt;b;
+    if (a==b){
+        if (a%2==0){
+            cout&lt;&lt;"2";
+        }else{
+            cout&lt;&lt;"1";
+        }
+    }else{
+        i64 mid,temp;
+        if (a&gt;b){
+            mid=a/b;
+            temp=a%b;
+        }else{
+            mid=b/a;
+            temp=b%a;
+        }
+        if (temp!=0){
+            cout&lt;&lt;"0";
+        }else if(mid%2==0&amp;&amp;mid==4){
+            cout&lt;&lt;"1";
+        }else{
+            cout&lt;&lt;"0";
+        }
+    }
+    return 0;
+}</code></pre>
+
+      <h2>B. qc 的乘号</h2>
+      <p>题目链接：<a href="https://ac.nowcoder.com/acm/contest/144191/B" target="_blank" rel="noopener">牛客网 · Round 172 B</a></p>
+
+      <h3>题意</h3>
+      <p>给定一个数字串 <code>s</code>，请在两个相邻数字之间填入一个乘号，将左右两段各读作一个十进制整数。两段都必须非空，允许前导零。请计算有多少个填入位置能使两个整数的乘积为奇数。</p>
+      <p>输入一个只包含数字 0 至 9 的字符串 <code>s</code>，其中 <code>2 ≤ len(s) ≤ 2 × 10^5</code>。输出一个整数，表示满足条件的位置数。</p>
+      <p>例如输入 <code>10305</code>，两种填法为 <code>1 × 0305</code> 和 <code>103 × 05</code>，输出 2。</p>
+
+      <h3>思路</h3>
+      <p>因为允许前导零，如果要算整个数的话，前面有零会很麻烦，所以就直接不管前面的数字了，只单纯判断两个数字的末尾数字是否为奇数，如果是奇数就满足条件。</p>
+      <p>两个整数相乘为奇数，当且仅当两个整数都是奇数。假设乘号插在 <code>s[i]</code> 和 <code>s[i+1]</code> 之间，左半段的最后一位是 <code>s[i]</code>，右半段的最后一位固定是 <code>s[n-1]</code>。因此如果整个字符串的最后一位是偶数，答案直接为 0；否则统计所有 <code>i</code> 中 <code>s[i]</code> 为奇数的位置个数即可。这里有一个减少时间复杂度的方法，就是先判断最末尾是否为奇数，如果不是奇数就直接结束。</p>
+
+      <h3>代码</h3>
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    string s;
+    cin&gt;&gt;s;
+    int ans=0;
+    int n=s.size();
+    if ((s[n-1]-'0')%2==1){
+        for (int i=0;i&lt;n-1;i++){
+            if ((s[i]-'0')%2==1){
+                ans++;
+            }
+        }
+    } 
+    cout&lt;&lt;ans;     
+}</code></pre>
+
+      <h2>C. qc 的矩阵</h2>
+      <p>题目链接：<a href="https://ac.nowcoder.com/acm/contest/144191/C" target="_blank" rel="noopener">牛客网 · Round 172 C</a></p>
+
+      <h3>题意</h3>
+      <p>给定一个 <code>n</code> 行 <code>m</code> 列的矩阵，每个格子中是 0 或 1。你需要选择两个不同的格子，将其中的 0 变成 1、1 变成 0。请计算有多少种选法，能使每一行、每一列中 1 的个数都变成偶数。</p>
+      <p>第一行输入两个整数 <code>n, m (1 ≤ n, m ≤ 1000；2 ≤ n × m)</code>，表示矩阵的行数、列数。此后 <code>n</code> 行，第 <code>i</code> 行输入一个长度为 <code>m</code> 的仅包含 0、1 的字符串 <code>s_i</code>，表示矩阵的第 <code>i</code> 行。输出一个整数，表示选法数量。</p>
+      <p>例如输入 <code>2 2 / 10 / 01</code>，选择两个 1，或选择两个 0，均能使所有行、列中 1 的个数变成偶数，输出 2。输入 <code>2 1 / 0 / 0</code> 输出 0。</p>
+
+      <h3>思路</h3>
+      <p>这道题感觉就非常的牛客了，比较考察思维。因为我们会发现，如果只单纯调整一个 0 或 1，即两个都不在同一行或者同一列，那么这个 0 或 1 所在行和列的奇偶性就会发生改变；如果在同一行或同一列，那么就可以单独让列或行的奇偶性发生变化。那么就可以根据这个性质来进行分类讨论。</p>
+      <p><strong>情况 1：两个格子在同一行。</strong>两个格子在同一行，所以这一行的奇偶性改变两次，最终不变；两个不同的列各自改变一次奇偶性。因此要想最终全部变成偶数，原矩阵必须满足：所有行本来就是偶数，且恰好有两列是奇数列。这两列已经确定，但我们可以在任意一行选择这两个格子，答案为 <code>n</code>。</p>
+      <p><strong>情况 2：两个格子在同一列。</strong>与情况 1 完全对称。这一列的奇偶性改变两次，最终不变；两个不同的行各自改变一次奇偶性。因此必须满足：恰好有两行是奇数行，所有列本来就是偶数列。两个奇数行已经确定，我们可以在任意一列选择这两个格子，答案为 <code>m</code>。</p>
+      <p><strong>情况 3：两个格子既不在同一行，也不在同一列。</strong>此时两个不同的行、两个不同的列各自改变一次奇偶性。因此必须满足：恰好有两行是奇数行，恰好有两列是奇数列。两个奇数行、两个奇数列都已经确定，配对方式有 2 种，答案为 2。</p>
+      <p>其余情况无解，输出 0。注意第三种情况不是 4 种：一旦选定两个奇数行和两个奇数列，只有两条对角线式的配对能让每行每列各翻转一次。</p>
+
+      <h3>代码</h3>
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    int n,m;
+    cin&gt;&gt;n&gt;&gt;m;
+    vector&lt;string&gt; mp(n);
+    for (int i=0;i&lt;n;i++){
+        cin&gt;&gt;mp[i];
+    }
+    vector&lt;int&gt; colnum(m);
+    vector&lt;int&gt; linnum(n);
+    for(int i=0;i&lt;n;i++){
+        for(int j=0;j&lt;m;j++){
+            if (mp[i][j]=='1'){
+                colnum[j]++;
+                linnum[i]++;
+            }
+        }
+    }
+    int colsum=0,linsum=0;
+    for (int i=0;i&lt;m;i++){
+        if (colnum[i]%2==1){
+            colsum++;
+        }
+    }
+    for(int i=0;i&lt;n;i++){
+        if (linnum[i]%2==1){
+            linsum++;
+        }
+    }
+    if (colsum==2&amp;&amp;linsum==0){
+        cout&lt;&lt;n&lt;&lt;endl;
+    }else if(colsum==0&amp;&amp;linsum==2){
+        cout&lt;&lt;m&lt;&lt;endl;
+    }else if(colsum==2&amp;&amp;linsum==2){
+        cout&lt;&lt;"2"&lt;&lt;endl;
+    }else{
+        cout&lt;&lt;"0"&lt;&lt;endl;
+    }
+    return 0;
+}</code></pre>
+
+      <h2>D. qc 的字符串</h2>
+      <p>题目链接：<a href="https://ac.nowcoder.com/acm/contest/144191/D" target="_blank" rel="noopener">牛客网 · Round 172 D</a></p>
+
+      <h3>题意</h3>
+      <p>给定一个仅包含小写字母的字符串 <code>s</code>，你需要将整个字符串切成若干个非空连续段，对于每一段，其中出现过的每一种字母都至少出现两次。请计算你最多能将 <code>s</code> 切成多少段；若无合法分法，请输出 -1。</p>
+      <p>第一行输入一个整数 <code>n (1 ≤ n ≤ 5000)</code>，表示字符串的长度。第二行输入一个长度为 <code>n</code>、仅包含小写字母的字符串 <code>s</code>。</p>
+      <p>例如输入 <code>6 / aabbaa</code>，可以切成 <code>aa, bb, aa</code> 三段，输出 3。输入 <code>6 / aabbab</code> 输出 1。输入 <code>5 / aabcc</code> 输出 -1。</p>
+
+      <h3>思路</h3>
+      <p>一开始因为 C 题的缘故，感觉还是考察思维题，没有往动态规划上面想。后来发现，其实就是一个很经典的动态规划题：双层循环加 <code>dp</code> 数组。独特的点在于需要统计区间 <code>[i, j]</code> 内每种字符的数量是否都 ≥ 2，只要满足就可以划分，且 <code>dp[j]</code> 是合法的，就可以进行 <code>dp[i+1] = max(dp[j] + 1, dp[i+1])</code> 的比较。</p>
+      <p>设 <code>dp[i]</code> 表示前 <code>i</code> 个字符最多能切成的段数，无法划分时记为负无穷，初始 <code>dp[0] = 0</code>。枚举当前段的起点 <code>j</code>，从 <code>j</code> 开始向右扩展终点 <code>i</code>，同时维护区间中“只出现一次”的字母种类数 <code>once</code>：某个字母第一次出现时 <code>once</code> 加一，第二次出现时 <code>once</code> 减一。当 <code>once == 0</code> 时说明当前区间合法，可以用 <code>dp[j] + 1</code> 更新 <code>dp[i+1]</code>。复杂度 <code>O(n^2)</code>，在 <code>n ≤ 5000</code> 时可以通过。最后 <code>dp[n]</code> 仍为负无穷则输出 -1。</p>
+
+      <h3>代码</h3>
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+const int INF=1e9;
+int main(){
+    int n;
+    string s;
+    cin&gt;&gt;n;
+    cin&gt;&gt;s;
+    vector&lt;int&gt; dp(n+1,-INF);
+    dp[0]=0;
+    for (int j=0;j&lt;n;j++){
+        int once=0;
+        int cnt[26]={};
+        for(int i=j;i&lt;n;i++){
+            cnt[s[i]-'a']++;
+            if (cnt[s[i]-'a']==1){
+                once++;
+            }else if (cnt[s[i]-'a']==2){
+                once--;
+            }
+            if (dp[j]!=-INF&amp;&amp;once==0){
+                dp[i+1]=max(dp[i+1],dp[j]+1);
+            }
+        }
+    }
+    if (dp[n]!=-INF){
+        cout&lt;&lt;dp[n];
+    }else{
+        cout&lt;&lt;"-1";
+    }
+    return 0;
+}</code></pre>
+
+      <h2>小结</h2>
+      <p>A、B 是签到与奇偶性观察，C 考的是把行列翻转拆开分类讨论，D 则是标准的区间 DP。等能力再强一些，再回来补 E、F。</p>
+    `
+  }
+];
