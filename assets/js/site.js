@@ -99,6 +99,7 @@
     rss: '<path d="M4.5 11a8.5 8.5 0 0 1 8.5 8.5"/><path d="M4.5 4.5A15 15 0 0 1 19.5 19.5"/><circle cx="5.2" cy="18.8" r="1.3"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10.5h18"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7.2V12l3.2 2"/>',
+    eye: '<path d="M2.5 12S5.9 5.5 12 5.5 21.5 12 21.5 12 18.1 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H5a1 1 0 0 0-1 1v8.5A1.5 1.5 0 0 0 5.5 15"/>',
     check: '<path d="m4.5 12.5 5 5 10-11"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
@@ -406,6 +407,50 @@
     document.body.appendChild(s);
   }
 
+  /* ---------------- 文章浏览量（abacus 计数器） ---------------- */
+  var VIEW_API = "https://abacus.jasoncameron.dev";
+  var VIEW_NS = "zidurile-blog";
+
+  function formatViews(n) {
+    n = Number(n) || 0;
+    if (n >= 10000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    return String(n);
+  }
+
+  function initArticleViews(slug) {
+    var el = document.getElementById("articleViews");
+    if (!el || !slug) return;
+    var seenKey = "viewed:" + slug;
+    var seen = false;
+    try { seen = sessionStorage.getItem(seenKey) === "1"; } catch (e) {}
+
+    function show(value) {
+      if (typeof value !== "number" || value <= 0) return;
+      var num = el.querySelector("[data-views]");
+      if (num) num.textContent = formatViews(value);
+      el.hidden = false;
+    }
+    function load(url) {
+      return fetch(url, { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      });
+    }
+
+    var viewKey = VIEW_NS + "/post-" + encodeURIComponent(slug);
+    var endpoint = VIEW_API + (seen ? "/get/" : "/hit/") + viewKey;
+    load(endpoint)
+      .then(function (data) {
+        try { sessionStorage.setItem(seenKey, "1"); } catch (e) {}
+        show(data && data.value);
+      })
+      .catch(function () {
+        return load(VIEW_API + "/get/" + viewKey)
+          .then(function (data) { show(data && data.value); })
+          .catch(function () {});
+      });
+  }
+
   /* ---------------- 首页 ---------------- */
   function initHeroActions() {
     var mount = $("#hero-actions");
@@ -614,6 +659,7 @@
           '<div class="article__meta">' +
             "<span>" + icon("calendar") + esc(dateLong(post.date)) + "</span>" +
             "<span>" + icon("clock") + "约 " + readingTime(post.content) + " 分钟阅读</span>" +
+            '<span class="article__views" id="articleViews" hidden title="文章浏览量">' + icon("eye") + '<b data-views>0</b> 次浏览</span>' +
             (post.updated && post.updated !== post.date ? "<span>更新于 " + esc(dateLong(post.updated)) + "</span>" : "") +
           "</div>" +
           '<ul class="tag-row article__tags">' + (post.tags || []).map(function (t) {
@@ -643,6 +689,7 @@
     buildMobileToc();
     addCopyButtons();
     renderRelated(post);
+    initArticleViews(post.slug);
   }
 
   function relatedPosts(post) {
