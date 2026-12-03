@@ -363,7 +363,6 @@
             '<a href="tags.html">' + icon("tag") + "标签</a>" +
             '<a href="categories.html">' + icon("folder") + "分类</a>" +
             '<a href="about.html">' + icon("user") + "关于</a>" +
-            '<a href="tutorial.html">' + icon("book") + "使用教程</a>" +
           "</div>" +
           '<div class="footer-col__title" style="margin-top:22px">联系</div>' +
           '<div class="footer-links">' +
@@ -375,7 +374,7 @@
       "</div>" +
       '<div class="footer-bottom">' +
         "<span>© " + new Date().getFullYear() + " zidurile · 用好奇心与耐心维护</span>" +
-        '<span>Redefine 风格静态复刻 · <a href="tutorial.html">更新与管理指南</a></span>' +
+        "<span>Redefine 风格静态复刻</span>" +
       "</div></div>";
 
     function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -419,8 +418,7 @@
         (external ? ' target="_blank" rel="noopener"' : "") + ">" +
         brandIcon(s.icon) + esc(s.label) + "</a>";
     }).join("");
-    mount.innerHTML = social +
-      '<a class="social-pill" href="tutorial.html">' + icon("book") + "使用教程</a>";
+    mount.innerHTML = social;
   }
 
   function renderSidebar() {
@@ -444,7 +442,6 @@
         '<a class="side-link" href="archives.html">' + icon("archive") + "归档" + '<span class="side-link__count">' + POSTS.length + "</span></a>" +
         '<a class="side-link" href="tags.html">' + icon("tag") + "标签" + '<span class="side-link__count">' + tCount + "</span></a>" +
         '<a class="side-link" href="categories.html">' + icon("folder") + "分类" + '<span class="side-link__count">' + cCount + "</span></a>" +
-        '<a class="side-link" href="tutorial.html">' + icon("book") + "使用教程" + '<span class="side-link__count">→</span></a>' +
       "</div>";
   }
 

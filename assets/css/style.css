@@ -11,8 +11,8 @@
 
   --bg: #f3f4f6;
   --bg-soft: #eceef1;
-  --bg-veil: rgba(243, 244, 246, 0.82);
-  --bg-image-opacity: 0.4;
+  --bg-veil: rgba(243, 244, 246, 0.8);
+  --bg-image-opacity: 0.5;
   --surface: rgba(255, 255, 255, 0.86);
   --surface-2: rgba(248, 249, 251, 0.84);
   --surface-glass: rgba(255, 255, 255, 0.78);
@@ -49,8 +49,8 @@ html.dark {
 
   --bg: #141519;
   --bg-soft: #101114;
-  --bg-veil: rgba(18, 19, 23, 0.78);
-  --bg-image-opacity: 0.36;
+  --bg-veil: rgba(18, 19, 23, 0.76);
+  --bg-image-opacity: 0.42;
   --surface: rgba(29, 31, 36, 0.82);
   --surface-2: rgba(35, 38, 44, 0.8);
   --surface-glass: rgba(24, 26, 31, 0.78);
@@ -89,13 +89,14 @@ body {
   transition: color 0.25s var(--ease);
 }
 
-/* 背景漫画图：固定铺满 + 轻微模糊，形成“纱窗”质感 */
+/* 背景图：整张铺满视口、不重复平铺，保持单图观感 */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -2;
-  background: url("../img/bg.gif") center top / 420px auto repeat;
+  background: url("../img/bg.jpg") center center / cover no-repeat;
+  background-attachment: fixed;
   opacity: var(--bg-image-opacity);
   pointer-events: none;
 }
