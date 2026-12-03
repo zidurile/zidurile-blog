@@ -7,8 +7,10 @@
   --primary-soft: rgba(163, 31, 52, 0.08);
   --primary-line: rgba(163, 31, 52, 0.26);
   --bg: #f3f4f6;
-  --surface: #ffffff;
-  --surface-2: #f7f8fa;
+  --bg-veil: rgba(243, 244, 246, 0.84);
+  --bg-image-opacity: 0.36;
+  --surface: rgba(255, 255, 255, 0.88);
+  --surface-2: rgba(247, 248, 250, 0.86);
   --text: #1c1e23;
   --text-2: #4b505a;
   --text-3: #6b7280;
@@ -24,8 +26,10 @@ html.dark {
   --primary-soft: rgba(226, 86, 109, 0.12);
   --primary-line: rgba(226, 86, 109, 0.34);
   --bg: #141519;
-  --surface: #1d1f24;
-  --surface-2: #23262c;
+  --bg-veil: rgba(18, 19, 23, 0.8);
+  --bg-image-opacity: 0.34;
+  --surface: rgba(29, 31, 36, 0.86);
+  --surface-2: rgba(35, 38, 44, 0.84);
   --text: #edeef2;
   --text-2: #b6bac3;
   --text-3: #858b97;
@@ -35,16 +39,33 @@ html.dark {
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; background: var(--bg); }
 body {
   margin: 0;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.85;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: color 0.25s ease;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: url("../img/bg.gif") center top / 420px auto repeat;
+  opacity: var(--bg-image-opacity);
+  pointer-events: none;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg-veil);
+  pointer-events: none;
 }
 ::selection { background: var(--primary); color: #fff; }
 a { color: var(--primary); text-underline-offset: 3px; }
@@ -86,12 +107,11 @@ img { max-width: 100%; }
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(150deg, var(--primary), #5c0f1c);
-  color: #fff;
-  font-size: 0.85rem;
-  font-weight: 700;
+  display: block;
+  flex: none;
+  object-fit: cover;
+  background: #f7f3ee;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 .doc-brand__dot { color: var(--primary); }
 .doc-tools { display: flex; align-items: center; gap: 8px; }
@@ -365,6 +385,7 @@ html.dark .doc-body pre { background: #101216; border-color: var(--border); }
 @media print {
   @page { margin: 16mm 14mm; }
   html, body { background: #fff !important; color: #111 !important; }
+  body::before, body::after { display: none !important; }
   .doc-topbar, .doc-toc, .doc-tools, .doc-foot { display: none !important; }
   .doc-wrap { max-width: none; padding: 0; }
   .doc-body {

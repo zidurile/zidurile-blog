@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>博客更新与管理指南 · zidurile</title>
-  <meta name="description" content="zidurile 静态博客的更新与管理教学文档：新增文章、修改资料、调整配色、管理标签分类、部署到 GitHub Pages。">
+  <meta name="description" content="zidurile 静态博客的更新与管理教学文档：新增文章、修改资料、调整配色、管理标签分类、部署到 GitHub Pages">
   <meta name="theme-color" content="#a31f34">
-  <link rel="icon" type="image/jpeg" href="assets/img/avatar.jpg">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -26,7 +27,7 @@
   <header class="doc-topbar">
     <div class="doc-topbar__inner">
       <a class="doc-brand" href="index.html">
-        <span class="doc-brand__mark">z</span>
+        <img class="doc-brand__mark" src="assets/img/brand.png" alt="" width="28" height="28">
         zidurile<span class="doc-brand__dot">.</span>
         <span style="font-family:var(--font-mono);font-size:.66rem;font-weight:400;letter-spacing:.14em;color:var(--text-3);margin-left:6px">GUIDE</span>
       </a>
@@ -69,7 +70,7 @@
         <li><a href="#profile">修改个人资料与头像</a></li>
         <li><a href="#theme">调整配色与主题</a></li>
         <li><a href="#taxonomy">管理标签与分类</a></li>
-        <li><a href="#search">搜索、阅读时长与运行计时</a></li>
+        <li><a href="#search">搜索、阅读时长、运行计时与访问统计</a></li>
         <li><a href="#deploy">部署到 GitHub Pages</a></li>
         <li><a href="#faq">常见问题排查</a></li>
         <li><a href="#writing">写作与长期维护建议</a></li>
@@ -110,15 +111,18 @@
 │  │  ├─ posts.js        ★ 站点信息 + 全部文章数据
 │  │  └─ site.js         导航、主题、搜索、各页面渲染逻辑
 │  └─ img/
-│     └─ avatar.jpg      头像文件
-└─ 5ccc7f...jpg          最初上传的头像备份，可删除</code></pre>
+│     ├─ avatar.jpg          头像文件
+│     ├─ bg.gif              背景图（纱窗效果的底图）
+│     ├─ brand.png           品牌标识（页头、页脚、教程页头）
+│     ├─ favicon.png         浏览器标签页图标
+│     └─ apple-touch-icon.png  添加到主屏时的图标</code></pre>
       <table>
         <thead><tr><th>文件</th><th>什么时候需要改</th></tr></thead>
         <tbody>
           <tr><td><code>posts.js</code></td><td>写文章、改昵称、改简介、换社交链接、设置建站日期</td></tr>
           <tr><td><code>style.css</code></td><td>调主色、背景、圆角、字号、页面宽度</td></tr>
           <tr><td><code>index.html</code></td><td>改 Hero 大标题、Hero 上的按钮文案</td></tr>
-          <tr><td><code>about.html</code></td><td>改“关于”页的经历、工具清单、个人介绍</td></tr>
+          <tr><td><code>about.html</code></td><td>改“关于”页的个人简介、关注方向、工具清单</td></tr>
           <tr><td><code>site.js</code></td><td>一般不用动；新增分类想配图标时改一处</td></tr>
         </tbody>
       </table>
@@ -228,7 +232,6 @@
       <p>个人信息集中在 <code>posts.js</code> 顶部的 <code>window.SITE</code> 对象里。</p>
       <pre><code>window.SITE = {
   name: "zidurile",
-  level: "Lv. 6 · 线索收集者",
   description: "一句话站点简介，会出现在页脚。",
   avatar: "assets/img/avatar.jpg",
   startDate: "2026-12-03T00:00:00",
@@ -245,7 +248,6 @@
         <thead><tr><th>字段</th><th>作用</th></tr></thead>
         <tbody>
           <tr><td><code>name</code></td><td>昵称。侧边资料卡、页脚品牌会使用。</td></tr>
-          <tr><td><code>level</code></td><td>资料卡上的等级标签，可改成任何短句。</td></tr>
           <tr><td><code>description</code></td><td>页脚的一句话简介。</td></tr>
           <tr><td><code>avatar</code></td><td>头像路径。替换文件即可换图。</td></tr>
           <tr><td><code>startDate</code></td><td>建站时间，页脚运行时长从这里开始计算。</td></tr>
@@ -258,7 +260,9 @@
       <h3>6.2 改 Hero 大标题与文案</h3>
       <p>Hero 上的“zidurile.”在 <code>index.html</code> 里，搜索 <code>hero__title</code> 即可修改。Hero 下方的 GitHub、邮箱按钮不再写死在 HTML 里，而是由 <code>posts.js</code> 的 <code>SITE.social</code> 自动生成，改那里的 <code>url</code> 和 <code>label</code> 即可，末尾的“使用教程”按钮固定指向教程页。</p>
       <h3>6.3 改关于页</h3>
-      <p>“关于”页的经历、工具清单和联系方式直接写在 <code>about.html</code> 中，按段落替换文字即可。页面顶部的文章数、标签数、分类数会自动统计，不需要手改。</p>
+      <p>“关于”页的简介、关注方向、工具清单和联系方式直接写在 <code>about.html</code> 中，按段落替换文字即可。页面顶部的文章数、标签数、分类数会自动统计，不需要手改。</p>
+      <h3>6.4 换品牌标识与站点图标</h3>
+      <p>页头左上角、页脚和教程页顶部的品牌标识都使用 <code>assets/img/brand.png</code>，浏览器标签页图标使用 <code>assets/img/favicon.png</code>，添加到手机主屏时使用 <code>assets/img/apple-touch-icon.png</code>。想换图时，准备一张正方形图片，分别按 512×512（brand）、64×64（favicon）、180×180（apple-touch-icon）导出并覆盖同名文件即可，页面会自动使用新图，无需改 HTML 或 JS。</p>
 
       <h2 id="theme">7. 调整配色与主题</h2>
       <p>全站的颜色、圆角、字号和宽度都集中在 <code>assets/css/style.css</code> 顶部的 <code>:root</code> 里。改一处，全站生效。</p>
@@ -283,6 +287,23 @@
         <p>正文与背景的对比度建议不低于 4.5:1。浅色主色（例如亮黄）作为文字色会很难读，适合作为装饰色。<code>--primary</code> 主要用于强调，而不是大段正文。</p>
       </div>
       <p>主题切换按钮会把选择保存到浏览器的 <code>localStorage</code>，键名是 <code>zidurile-theme</code>。默认跟随系统设置。</p>
+      <h3>背景图与纱窗效果</h3>
+      <p>站点背景使用 <code>assets/img/bg.gif</code>，通过 <code>body::before</code> 固定平铺，再用 <code>body::after</code> 覆盖一层半透明纱层，形成“纱窗”质感。想换背景时，覆盖同名 GIF 即可。</p>
+      <table>
+        <thead><tr><th>变量</th><th>控制什么</th><th>默认值</th></tr></thead>
+        <tbody>
+          <tr><td><code>--bg-image-opacity</code></td><td>背景图透明度，越大图案越明显</td><td>浅色 <code>0.4</code> / 深色 <code>0.36</code></td></tr>
+          <tr><td><code>--bg-veil</code></td><td>纱层颜色与浓度，越大文字越清晰</td><td>浅色偏白 / 深色偏黑</td></tr>
+          <tr><td><code>--surface</code></td><td>卡片背景，已改为半透明并配合毛玻璃</td><td>带透明度的白 / 黑</td></tr>
+        </tbody>
+      </table>
+      <div class="callout">
+        <div class="callout__title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>
+          图案与文字要平衡
+        </div>
+        <p>背景图太抢眼会压过正文。若换了一张对比度很高的图，请调低 <code>--bg-image-opacity</code> 或调高 <code>--bg-veil</code> 的浓度，保证正文仍然清楚。教程页使用 <code>assets/css/doc.css</code> 中同名变量，需要一起调整。</p>
+      </div>
 
       <h2 id="taxonomy">8. 管理标签与分类</h2>
       <h3>8.1 标签</h3>
@@ -304,19 +325,22 @@
 };</code></pre>
       <p>把新分类名加进去，值使用已有的图标名（terminal、shield、fingerprint、database、book、folder 等）。没有配置的分类会使用默认文件夹图标。</p>
 
-      <h2 id="search">9. 搜索、阅读时长与运行计时</h2>
+      <h2 id="search">9. 搜索、阅读时长、运行计时与访问统计</h2>
       <h3>9.1 站内搜索</h3>
       <p>搜索是纯前端的，不需要服务器。它会匹配标题、摘要、分类和标签，命中关键词会高亮显示。点击顶部放大镜，或按 <kbd>/</kbd>、<kbd>Ctrl</kbd> + <kbd>K</kbd> 打开；用 <kbd>↑</kbd> <kbd>↓</kbd> 在结果间移动，<kbd>Enter</kbd> 打开当前项，<kbd>Esc</kbd> 关闭。</p>
       <h3>9.2 阅读时长</h3>
       <p>文章页的“约 X 分钟阅读”是估算值：中文按约 400 字/分钟，英文按约 220 词/分钟计算，取整且最少 1 分钟。它只是提示，不会精确到个人阅读速度。</p>
       <h3>9.3 运行时长</h3>
       <p>页脚的“博客已运行 X 天”从 <code>SITE.startDate</code> 开始计算，每秒刷新一次。修改建站日期后，数字会自动变化。</p>
+      <h3>9.4 访问统计</h3>
+      <p>页脚除运行时长外，还接了不蒜子的访问统计，显示三项数字：<b>总访问</b>（站点总浏览 PV）、<b>访客</b>（站点独立访客 UV）和<b>本页</b>（当前页面浏览 PV）。数据由 <code>https://busuanzi.ibruce.info</code> 提供，不需要注册，也不需要后端。</p>
+      <p>统计脚本只在页面存在统计容器时按需加载：打开 <code>assets/js/site.js</code>，在 <code>renderFooter()</code> 里可以看到三个 <code>busuanzi_container_*</code> 容器，删掉任意一个就隐藏对应数字；不想用了，把 <code>initVisitStats()</code> 的调用删掉即可，页脚会回到只显示运行时长的样子。</p>
       <div class="callout">
         <div class="callout__title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
-          没有真实访问统计
+          关于第三方统计
         </div>
-        <p>这套复刻版不包含 PV / UV 统计。页脚显示的是运行时长，而不是访问量。如果确实需要访问统计，需要自行接入第三方统计服务，并注意隐私与合规。</p>
+        <p>不蒜子是第三方服务，访客 IP 等信息会经过它的服务器，也会受网络环境与广告拦截插件影响，数字不保证 100% 准确，通常作为趋势参考就够了。若更在意隐私或数据自主，可以换成自建统计或干脆移除。</p>
       </div>
 
       <h2 id="deploy">10. 部署到 GitHub Pages</h2>

@@ -177,7 +177,7 @@
     mount.className = "site-header";
     mount.innerHTML =
       '<div class="container"><nav class="nav" aria-label="主导航">' +
-        '<a class="brand" href="index.html" aria-label="zidurile 首页"><span class="brand__mark">z</span>zidurile<span class="brand__dot">.</span></a>' +
+        '<a class="brand" href="index.html" aria-label="zidurile 首页"><img class="brand__mark" src="assets/img/brand.png" alt="" width="30" height="30">zidurile<span class="brand__dot">.</span></a>' +
         '<div class="nav__right">' +
           '<ul class="nav-links">' + links + "</ul>" +
           '<button class="nav-icon" id="searchTrigger" type="button" aria-label="搜索文章" title="搜索（/）">' + icon("search") + "</button>" +
@@ -262,7 +262,7 @@
   function initTyping() {
     var target = $("#typing");
     if (!target) return;
-    var lines = (SITE.heroSubtitles && SITE.heroSubtitles.length) ? SITE.heroSubtitles : ["记录学习、复现与一点胡思乱想。"];
+    var lines = (SITE.heroSubtitles && SITE.heroSubtitles.length) ? SITE.heroSubtitles : ["记录学习、复现与一点胡思乱想"];
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) { target.textContent = lines[0]; return; }
 
@@ -347,9 +347,14 @@
     mount.innerHTML =
       '<div class="container"><div class="footer-inner">' +
         "<div>" +
-          '<div class="footer-brand"><span class="brand__mark">z</span>zidurile<span class="brand__dot">.</span></div>' +
+          '<div class="footer-brand"><img class="brand__mark" src="assets/img/brand.png" alt="" width="30" height="30">zidurile<span class="brand__dot">.</span></div>' +
           '<p class="footer-desc">' + esc(SITE.description || "") + "</p>" +
           '<div class="footer-runtime" aria-label="博客运行时长">博客已运行 <b id="rtDays">0</b> 天 <b id="rtHours">0</b> 小时 <b id="rtMinutes">0</b> 分 <b id="rtSeconds">0</b> 秒</div>' +
+          '<div class="footer-visits" aria-label="访问统计">' +
+            '<span id="busuanzi_container_site_pv" style="display:none"><span class="footer-visits__item">总访问 <b id="busuanzi_value_site_pv">0</b></span></span>' +
+            '<span id="busuanzi_container_site_uv" style="display:none"><span class="footer-visits__item">访客 <b id="busuanzi_value_site_uv">0</b></span></span>' +
+            '<span id="busuanzi_container_page_pv" style="display:none"><span class="footer-visits__item">本页 <b id="busuanzi_value_page_pv">0</b></span></span>' +
+          "</div>" +
         "</div>" +
         "<div>" +
           '<div class="footer-col__title">站内</div>' +
@@ -390,6 +395,18 @@
     setInterval(tick, 1000);
   }
 
+  /* ---------------- 访问统计（不蒜子） ---------------- */
+  function initVisitStats() {
+    if (document.getElementById("busuanzi-script")) return;
+    if (!document.getElementById("busuanzi_container_site_pv")) return;
+    var s = document.createElement("script");
+    s.id = "busuanzi-script";
+    s.async = true;
+    s.src = "https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js";
+    s.referrerPolicy = "no-referrer-when-downgrade";
+    document.body.appendChild(s);
+  }
+
   /* ---------------- 首页 ---------------- */
   function initHeroActions() {
     var mount = $("#hero-actions");
@@ -415,8 +432,7 @@
       '<div class="profile-card">' +
         '<img class="profile-card__avatar" src="' + esc(SITE.avatar) + '" alt="zidurile 的头像：电次" width="92" height="92">' +
         '<h2 class="profile-card__name">' + esc(SITE.name) + "</h2>" +
-        '<span class="profile-card__level">' + icon("shield") + esc(SITE.level) + "</span>" +
-        '<p class="profile-card__bio">网络安全 / 电子取证 / 大数据。<br>把每一次复现都写清楚。</p>' +
+        '<p class="profile-card__bio">网络安全 / 电子取证 / 大数据<br>把每一次复现都写清楚</p>' +
         '<div class="profile-stats">' +
           '<a class="profile-stat" href="tags.html"><span class="profile-stat__num">' + tCount + '</span><span class="profile-stat__label">标签</span></a>' +
           '<a class="profile-stat" href="categories.html"><span class="profile-stat__num">' + cCount + '</span><span class="profile-stat__label">分类</span></a>' +
@@ -454,7 +470,7 @@
     var mount = $("#home-list");
     if (!mount) return;
     if (!POSTS.length) {
-      mount.innerHTML = emptyState("还没有文章", "在 posts.js 中添加第一篇吧。");
+      mount.innerHTML = emptyState("还没有文章", "在 posts.js 中添加第一篇吧");
       return;
     }
     mount.innerHTML =
@@ -474,7 +490,7 @@
     var mount = $("#archive-root");
     if (!mount) return;
     if (!POSTS.length) {
-      mount.innerHTML = emptyState("暂无归档", "发布文章后，这里会按年份自动整理。");
+      mount.innerHTML = emptyState("暂无归档", "发布文章后，这里会按年份自动整理");
       return;
     }
     var groups = {};
@@ -506,7 +522,7 @@
     var active = params.get("tag");
 
     if (!tags.length) {
-      cloud.innerHTML = '<p class="section-desc">还没有标签。</p>';
+      cloud.innerHTML = '<p class="section-desc">还没有标签</p>';
       list.innerHTML = "";
       return;
     }
@@ -525,7 +541,7 @@
       : '<div class="filter-bar">全部文章（' + POSTS.length + " 篇）</div>";
     list.innerHTML = head + (filtered.length
       ? filtered.map(postCard).join("")
-      : emptyState("没有匹配的文章", "换一个标签试试。"));
+      : emptyState("没有匹配的文章", "换一个标签试试"));
   }
 
   /* ---------------- 分类 ---------------- */
@@ -541,7 +557,7 @@
 
     if (!cats.length) {
       grid.innerHTML = "";
-      list.innerHTML = emptyState("暂无分类", "给文章加上 category 字段就会自动归类。");
+      list.innerHTML = emptyState("暂无分类", "给文章加上 category 字段就会自动归类");
       return;
     }
     grid.innerHTML = cats.map(function (c) {
@@ -560,7 +576,7 @@
       : '<div class="filter-bar">全部文章（' + POSTS.length + " 篇）</div>";
     list.innerHTML = head + (filtered.length
       ? filtered.map(postCard).join("")
-      : emptyState("该分类下暂无文章", "换一个分类看看。"));
+      : emptyState("该分类下暂无文章", "换一个分类看看"));
   }
 
   /* ---------------- 关于 ---------------- */
@@ -580,7 +596,7 @@
     var index = POSTS.findIndex(function (p) { return p.slug === slug; });
     if (index === -1) {
       host.innerHTML = '<div class="empty-state" style="margin:40px 0">' + icon("book") +
-        "<p><strong>没有找到这篇文章</strong><br>它可能被重命名或删除了。<br><a href=\"index.html\" style=\"color:var(--primary)\">回到首页</a></p></div>";
+        "<p><strong>没有找到这篇文章</strong><br>它可能被重命名或删除了<br><a href=\"index.html\" style=\"color:var(--primary)\">回到首页</a></p></div>";
       var tocHost = $("#toc-root");
       if (tocHost) tocHost.innerHTML = "";
       return;
@@ -612,7 +628,7 @@
           '<div class="copyright">' +
             '<div class="copyright__title">' + icon("shield") + "版权与转载</div>" +
             "<p>作者：zidurile</p>" +
-            "<p>本文首发于 zidurile 博客，转载请注明作者与出处。</p>" +
+            "<p>本文首发于 zidurile 博客，转载请注明作者与出处</p>" +
             '<p>原文链接：<a href="' + articleHref(post) + '">' + esc(post.title) + "</a></p>" +
           "</div>" +
           '<div class="article-nav">' +
@@ -693,7 +709,7 @@
     if (!tocHost || !content) return;
     var heads = $$("h2, h3", content);
     if (!heads.length) {
-      tocHost.innerHTML = '<div class="toc"><div class="toc__title">目录</div><p class="toc__empty">本文暂无小标题。</p></div>';
+      tocHost.innerHTML = '<div class="toc"><div class="toc__title">目录</div><p class="toc__empty">本文暂无小标题</p></div>';
       return;
     }
     var items = heads.map(function (h, i) {
@@ -892,6 +908,7 @@
     initScroll();
     initSearch();
     renderFooter();
+    initVisitStats();
 
     if (page === "home") initHome();
     else if (page === "archives") initArchives();
