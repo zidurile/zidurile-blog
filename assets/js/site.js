@@ -313,6 +313,31 @@
     window.addEventListener("resize", onScroll);
   }
 
+  function initBackToTop() {
+    if ($("#backToTop")) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "backToTop";
+    btn.className = "back-to-top";
+    btn.setAttribute("aria-label", "回到顶部");
+    btn.setAttribute("title", "回到顶部");
+    btn.innerHTML = icon("arrowUp");
+    document.body.appendChild(btn);
+
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function onScroll() {
+      var y = window.scrollY || document.documentElement.scrollTop;
+      btn.classList.toggle("is-visible", y > 480);
+    }
+    btn.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      var brand = $(".brand");
+      if (brand) brand.focus({ preventScroll: true });
+    });
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+  }
+
   /* ---------------- 页脚 ---------------- */
   function renderFooter() {
     var mount = $("#site-footer");
@@ -366,6 +391,21 @@
   }
 
   /* ---------------- 首页 ---------------- */
+  function initHeroActions() {
+    var mount = $("#hero-actions");
+    if (!mount) return;
+    var social = (SITE.social && SITE.social.length ? SITE.social : [
+      { icon: "github", label: "GitHub", url: "https://github.com/zidurile" }
+    ]).map(function (s) {
+      var external = /^https?:/i.test(s.url);
+      return '<a class="social-pill" href="' + esc(s.url) + '"' +
+        (external ? ' target="_blank" rel="noopener"' : "") + ">" +
+        brandIcon(s.icon) + esc(s.label) + "</a>";
+    }).join("");
+    mount.innerHTML = social +
+      '<a class="social-pill" href="tutorial.html">' + icon("book") + "使用教程</a>";
+  }
+
   function renderSidebar() {
     var mount = $("#sidebar");
     if (!mount) return;
@@ -587,8 +627,64 @@
       "</article>";
 
     buildToc(post);
+    buildMobileToc();
     addCopyButtons();
-    updateReadingProgress();
+    renderRelated(post);
+  }
+
+  function relatedPosts(post) {
+    var tags = post.tags || [];
+    if (!tags.length) return [];
+    return POSTS.filter(function (p) { return p.slug !== post.slug; })
+      .map(function (p) {
+        var shared = (p.tags || []).filter(function (t) { return tags.indexOf(t) !== -1; });
+        return { post: p, score: shared.length, shared: shared };
+      })
+      .filter(function (item) { return item.score > 0; })
+      .sort(function (a, b) { return b.score - a.score; })
+      .slice(0, 3);
+  }
+
+  function renderRelated(post) {
+    var items = relatedPosts(post);
+    var host = $("#related-root");
+    if (!host) return;
+    if (!items.length) { host.innerHTML = ""; return; }
+    host.innerHTML =
+      '<section class="related" aria-label="相关文章">' +
+        '<h2 class="related__title">' + icon("layers") + "相关文章</h2>" +
+        '<div class="related-grid">' +
+          items.map(function (item) {
+            return '<a class="related-card" href="' + articleHref(item.post) + '">' +
+              '<span class="related-card__cat">' + esc(item.post.category) + "</span>" +
+              '<span class="related-card__title">' + esc(item.post.title) + "</span>" +
+              '<span class="related-card__tags">' + item.shared.slice(0, 3).map(function (t) { return "#" + esc(t); }).join(" ") + "</span>" +
+            "</a>";
+          }).join("") +
+        "</div>" +
+      "</section>";
+  }
+
+  function buildMobileToc() {
+    var content = $("#articleBody");
+    var head = $(".article__head");
+    if (!content || !head) return;
+    var heads = $$("h2, h3", content);
+    if (heads.length < 2) return;
+    var items = heads.map(function (h) {
+      if (!h.id) h.id = "msec-" + Math.random().toString(36).slice(2, 7);
+      var cls = h.tagName === "H3" ? ' class="toc--h3"' : "";
+      return "<li" + cls + '><a href="#' + h.id + '">' + esc(h.textContent) + "</a></li>";
+    }).join("");
+    var details = document.createElement("details");
+    details.className = "toc-mobile";
+    details.innerHTML =
+      "<summary>" + icon("menu") + "<span>本文目录</span><span class=\"toc-mobile__count\">" + heads.length + " 节</span></summary>" +
+      '<ul class="toc-mobile__list">' + items + "</ul>";
+    head.insertAdjacentElement("afterend", details);
+    details.addEventListener("click", function (e) {
+      if (e.target.closest('a[href^="#"]')) details.removeAttribute("open");
+    });
   }
 
   function buildToc(post) {
@@ -658,11 +754,6 @@
     } catch (e) { return false; }
   }
 
-  function updateReadingProgress() {
-    var bar = $("#scrollBar");
-    if (!bar) return;
-  }
-
   function showToast(msg) {
     var toast = $(".toast");
     if (!toast) {
@@ -677,6 +768,15 @@
   }
 
   /* ---------------- 搜索 ---------------- */
+  function highlight(text, q) {
+    var safe = esc(text);
+    if (!q) return safe;
+    var needle = esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    try {
+      return safe.replace(new RegExp("(" + needle + ")", "ig"), "<mark>$1</mark>");
+    } catch (e) { return safe; }
+  }
+
   function initSearch() {
     var mount = $("#search-overlay");
     if (!mount) return;
@@ -684,37 +784,63 @@
     mount.innerHTML =
       '<div class="search-panel" role="dialog" aria-modal="true" aria-label="站内搜索">' +
         '<div class="search-field">' + icon("search") +
-          '<input class="search-input" id="searchInput" type="search" placeholder="搜索标题、标签或分类…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">' +
+          '<input class="search-input" id="searchInput" type="search" placeholder="搜索标题、标签或分类…" autocomplete="off" spellcheck="false" aria-label="搜索关键词" role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list">' +
           '<span class="search-hint">ESC</span>' +
           '<button class="nav-icon" type="button" id="searchClose" aria-label="关闭搜索" style="width:30px;height:30px">' + icon("close") + "</button>" +
         "</div>" +
-        '<div class="search-results" id="searchResults"></div>' +
+        '<div class="search-results" id="searchResults" role="listbox" aria-label="搜索结果"></div>' +
+        '<div class="search-foot"><span>' + icon("arrowUp") + icon("arrowDown") + "选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></div>" +
       "</div>";
 
     var input = $("#searchInput");
     var results = $("#searchResults");
     var isOpen = false;
+    var activeIndex = -1;
+    var hits = [];
+    var lastQuery = "";
+
+    function setActive(i) {
+      var nodes = $$(".search-result", results);
+      if (!nodes.length) return;
+      activeIndex = (i + nodes.length) % nodes.length;
+      nodes.forEach(function (n, idx) {
+        var on = idx === activeIndex;
+        n.classList.toggle("is-active", on);
+        n.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      var node = nodes[activeIndex];
+      if (node && node.scrollIntoView) node.scrollIntoView({ block: "nearest" });
+      input.setAttribute("aria-activedescendant", node ? node.id : "");
+    }
 
     function search(q) {
-      q = (q || "").trim().toLowerCase();
-      if (!q) {
+      q = (q || "").trim();
+      lastQuery = q;
+      activeIndex = -1;
+      input.setAttribute("aria-activedescendant", "");
+      var lower = q.toLowerCase();
+      if (!lower) {
+        hits = [];
         results.innerHTML = '<div class="search-empty">输入关键词，搜索 ' + POSTS.length + " 篇文章</div>";
+        input.setAttribute("aria-expanded", "false");
         return;
       }
-      var hits = POSTS.filter(function (p) {
+      hits = POSTS.filter(function (p) {
         var hay = [p.title, p.excerpt, p.category].concat(p.tags || []).join(" ").toLowerCase();
-        return hay.indexOf(q) !== -1;
-      });
+        return hay.indexOf(lower) !== -1;
+      }).slice(0, 12);
       if (!hits.length) {
-        results.innerHTML = '<div class="search-empty">没有找到与「' + esc(q) + '」相关的文章</div>';
+        results.innerHTML = '<div class="search-empty">没有找到与「' + esc(q) + "」相关的文章</div>";
+        input.setAttribute("aria-expanded", "false");
         return;
       }
-      results.innerHTML = hits.slice(0, 12).map(function (p) {
-        return '<a class="search-result" href="' + articleHref(p) + '">' +
-          '<div class="search-result__title">' + esc(p.title) + "</div>" +
-          '<div class="search-result__meta"><span>' + esc(p.category) + "</span><span>" + esc(dateShort(p.date)) + "</span><span>" + (p.tags || []).map(esc).join(" · ") + "</span></div>" +
+      results.innerHTML = hits.map(function (p, i) {
+        return '<a class="search-result" id="search-opt-' + i + '" role="option" aria-selected="false" href="' + articleHref(p) + '">' +
+          '<div class="search-result__title">' + highlight(p.title, lastQuery) + "</div>" +
+          '<div class="search-result__meta"><span>' + highlight(p.category, lastQuery) + "</span><span>" + esc(dateShort(p.date)) + "</span><span>" + (p.tags || []).map(function (t) { return highlight("#" + t, lastQuery); }).join(" ") + "</span></div>" +
         "</a>";
       }).join("");
+      input.setAttribute("aria-expanded", "true");
     }
 
     function open() {
@@ -730,6 +856,7 @@
       isOpen = false;
       mount.classList.remove("is-open");
       document.body.style.overflow = "";
+      input.setAttribute("aria-expanded", "false");
     }
 
     var triggers = [document.getElementById("searchTrigger")].filter(Boolean);
@@ -738,9 +865,11 @@
     mount.addEventListener("click", function (e) { if (e.target === mount) close(); });
     input.addEventListener("input", function () { search(input.value); });
     input.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        var first = results.querySelector(".search-result");
-        if (first) window.location.href = first.getAttribute("href");
+      if (e.key === "ArrowDown") { e.preventDefault(); if (hits.length) setActive(activeIndex + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); if (hits.length) setActive(activeIndex - 1); }
+      else if (e.key === "Enter") {
+        var target = hits[activeIndex] || hits[0];
+        if (target) window.location.href = articleHref(target);
       }
     });
     document.addEventListener("keydown", function (e) {
@@ -753,9 +882,11 @@
 
   /* ---------------- 启动 ---------------- */
   function boot() {
+    initHeroActions();
     renderHeader();
     renderDrawer();
     initTheme();
+    initBackToTop();
     initPreloader();
     initTyping();
     initScroll();

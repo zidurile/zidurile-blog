@@ -89,7 +89,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
           关于当前内容
         </div>
-        <p>当前只收录 1 篇文章，内容是牛客周赛 Round 172 的 A~D 题解，整篇放在一个文章对象里；联系方式和关于页经历仍为占位内容。头像使用的是你提供的电次图片。</p>
+        <p>当前只收录 1 篇文章，内容是牛客周赛 Round 172 的 A~D 题解，整篇放在一个文章对象里；GitHub 与邮箱已换成真实信息。头像使用的是你提供的电次图片。</p>
       </div>
 
       <h2 id="structure">2. 站点结构与文件职责</h2>
@@ -222,7 +222,7 @@
       <h3>5.2 删除文章</h3>
       <p>删除对应的整个 <code>{ ... }</code> 对象，并清理多余的逗号。数组里最后一个对象后面不要留逗号。</p>
       <h3>5.3 预览检查</h3>
-      <p>打开首页确认摘要和标签，再点进文章页确认标题、目录、代码块和上一篇 / 下一篇都正常。这里不需要额外的构建或校验脚本。</p>
+      <p>打开首页确认摘要和标签，再点进文章页确认标题、目录、代码块、相关文章和上一篇 / 下一篇都正常。窄屏时目录会收进“本文目录”折叠面板，展开后可直接跳转。这里不需要额外的构建或校验脚本。</p>
 
       <h2 id="profile">6. 修改个人资料与头像</h2>
       <p>个人信息集中在 <code>posts.js</code> 顶部的 <code>window.SITE</code> 对象里。</p>
@@ -238,7 +238,7 @@
   ],
   social: [
     { icon: "github", label: "GitHub", url: "https://github.com/zidurile" },
-    { icon: "mail", label: "邮箱", url: "mailto:you@example.com" }
+    { icon: "mail", label: "邮箱", url: "mailto:1796411259@qq.com" }
   ]
 };</code></pre>
       <table>
@@ -256,7 +256,7 @@
       <h3>6.1 换头像</h3>
       <p>准备一张正方形图片（建议 300×300 以上），命名为 <code>avatar.jpg</code>，覆盖 <code>assets/img/avatar.jpg</code>。若使用 PNG，请同时把 <code>SITE.avatar</code> 改成对应路径。Hero、侧边栏、关于页都会自动使用新头像。</p>
       <h3>6.2 改 Hero 大标题与文案</h3>
-      <p>Hero 上的“zidurile.”在 <code>index.html</code> 里，搜索 <code>hero__title</code> 即可修改。Hero 下方的三个按钮也在同一文件里。</p>
+      <p>Hero 上的“zidurile.”在 <code>index.html</code> 里，搜索 <code>hero__title</code> 即可修改。Hero 下方的 GitHub、邮箱按钮不再写死在 HTML 里，而是由 <code>posts.js</code> 的 <code>SITE.social</code> 自动生成，改那里的 <code>url</code> 和 <code>label</code> 即可，末尾的“使用教程”按钮固定指向教程页。</p>
       <h3>6.3 改关于页</h3>
       <p>“关于”页的经历、工具清单和联系方式直接写在 <code>about.html</code> 中，按段落替换文字即可。页面顶部的文章数、标签数、分类数会自动统计，不需要手改。</p>
 
@@ -306,7 +306,7 @@
 
       <h2 id="search">9. 搜索、阅读时长与运行计时</h2>
       <h3>9.1 站内搜索</h3>
-      <p>搜索是纯前端的，不需要服务器。它会匹配标题、摘要、分类和标签。点击顶部放大镜，或按 <kbd>/</kbd>、<kbd>Ctrl</kbd> + <kbd>K</kbd> 打开；<kbd>Esc</kbd> 关闭；输入后按回车直接打开第一条结果。</p>
+      <p>搜索是纯前端的，不需要服务器。它会匹配标题、摘要、分类和标签，命中关键词会高亮显示。点击顶部放大镜，或按 <kbd>/</kbd>、<kbd>Ctrl</kbd> + <kbd>K</kbd> 打开；用 <kbd>↑</kbd> <kbd>↓</kbd> 在结果间移动，<kbd>Enter</kbd> 打开当前项，<kbd>Esc</kbd> 关闭。</p>
       <h3>9.2 阅读时长</h3>
       <p>文章页的“约 X 分钟阅读”是估算值：中文按约 400 字/分钟，英文按约 220 词/分钟计算，取整且最少 1 分钟。它只是提示，不会精确到个人阅读速度。</p>
       <h3>9.3 运行时长</h3>
@@ -374,7 +374,7 @@ git push -u origin main</code></pre>
         <li><strong>代码与命令要能复制。</strong>统一放进 <code>&lt;pre&gt;&lt;code&gt;</code>，并去掉真实环境中的密钥、内网地址和个人信息。</li>
         <li><strong>定期备份 <code>posts.js</code>。</strong>它是全部内容的单点，建议纳入 Git 或云盘版本管理。</li>
         <li><strong>区分事实与推断。</strong>取证和应急类文章尤其要写清楚哪些是观察到的证据，哪些是经验判断。</li>
-        <li><strong>占位信息要替换。</strong>文章已替换为真实题解，但联系方式（GitHub / 邮箱）和关于页经历仍是占位内容，正式发布前请改成你自己的真实信息。</li>
+        <li><strong>写作细节已自动处理。</strong>文章页会自动生成目录（小屏为折叠面板）、阅读进度条、相关文章和代码复制按钮，不需要手动维护。</li>
       </ul>
       <p>维护这套博客的最小循环就是：写内容 → 改 <code>posts.js</code> → 本地刷新检查 → 提交推送。没有构建、没有依赖安装，也没有后台需要照看。</p>
 
