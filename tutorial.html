@@ -339,12 +339,8 @@
           通常几十秒到几分钟。页面顶部会显示访问地址，形如 <code>https://你的用户名.github.io/zidurile-blog/</code>。
         </li>
       </ol>
-      <p>如果使用命令行，可以这样推送：</p>
-      <pre><code>git init
-git add .
-git commit -m "init zidurile blog"
-git branch -M main
-git remote add origin https://github.com/你的用户名/zidurile-blog.git
+      <p>这个项目目录已经初始化好 Git 仓库并完成首次提交（内含 <code>.gitignore</code> 与 <code>.nojekyll</code>，会自动排除内部文件），所以你只需要关联远程仓库并推送：</p>
+      <pre><code>git remote add origin https://github.com/你的用户名/zidurile-blog.git
 git push -u origin main</code></pre>
       <p>之后每次更新文章，只需要修改 <code>posts.js</code>，再提交并推送：</p>
       <pre><code>git add assets/js/posts.js
