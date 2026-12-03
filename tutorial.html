@@ -237,7 +237,7 @@
     "第二句。"
   ],
   social: [
-    { icon: "github", label: "GitHub", url: "https://github.com/你的用户名" },
+    { icon: "github", label: "GitHub", url: "https://github.com/zidurile" },
     { icon: "mail", label: "邮箱", url: "mailto:you@example.com" }
   ]
 };</code></pre>
@@ -320,32 +320,28 @@
       </div>
 
       <h2 id="deploy">10. 部署到 GitHub Pages</h2>
-      <p>站点是纯静态文件，可以原样放到 GitHub Pages、Cloudflare Pages、Netlify 或任意静态托管。下面以 GitHub Pages 为例。</p>
+      <p>站点是纯静态文件，已部署在 GitHub Pages 上，公网地址：<a href="https://zidurile.github.io/zidurile-blog/" target="_blank" rel="noopener">https://zidurile.github.io/zidurile-blog/</a>，任何人都可以直接访问。下面说明它当前的配置，以及之后怎么更新。</p>
       <ol class="steps">
         <li>
-          <strong>新建仓库</strong>
-          在 GitHub 上创建一个公开仓库，例如 <code>zidurile-blog</code>。如果希望地址是 <code>https://你的用户名.github.io</code>，仓库名就取 <code>你的用户名.github.io</code>。
+          <strong>当前仓库</strong>
+          线上内容来自 GitHub 仓库 <code>zidurile/zidurile-blog</code> 的 <code>main</code> 分支。Pages 的 Source 为 <em>Deploy from a branch → main → / (root)</em>，所以推送后会自动发布。
         </li>
         <li>
-          <strong>上传文件</strong>
-          保持 <code>index.html</code>、<code>article.html</code>、<code>assets/</code> 等目录结构不变，全部上传。不要把文件套进多余的一层文件夹。
+          <strong>更新后如何生效</strong>
+          修改本站文件（主要是 <code>assets/js/posts.js</code>）后，提交并推送到 <code>main</code>，Pages 自动重新构建，通常 1 分钟左右刷新页面即可看到。
         </li>
         <li>
-          <strong>开启 Pages</strong>
-          进入仓库的 <em>Settings → Pages</em>，Source 选择 <em>Deploy from a branch</em>，分支选 <code>main</code>，目录选 <code>/ (root)</code>，保存。
-        </li>
-        <li>
-          <strong>等待构建</strong>
-          通常几十秒到几分钟。页面顶部会显示访问地址，形如 <code>https://你的用户名.github.io/zidurile-blog/</code>。
+          <strong>换成自己的仓库或域名</strong>
+          若之后想改用根地址 <code>https://zidurile.github.io</code> 或绑定自定义域名，在仓库的 <em>Settings → Pages</em> 里调整即可，站点用的是相对路径，无需改代码。
         </li>
       </ol>
-      <p>这个项目目录已经初始化好 Git 仓库并完成首次提交（内含 <code>.gitignore</code> 与 <code>.nojekyll</code>，会自动排除内部文件），所以你只需要关联远程仓库并推送：</p>
-      <pre><code>git remote add origin https://github.com/你的用户名/zidurile-blog.git
-git push -u origin main</code></pre>
-      <p>之后每次更新文章，只需要修改 <code>posts.js</code>，再提交并推送：</p>
-      <pre><code>git add assets/js/posts.js
+      <p>本地已关联好远程仓库 <code>origin</code>，日常更新只需要：</p>
+      <pre><code>git add -A
 git commit -m "post: 新增一篇文章"
 git push</code></pre>
+      <p>换了新电脑或需要重新关联时，命令如下：</p>
+      <pre><code>git remote add origin https://github.com/zidurile/zidurile-blog.git
+git push -u origin main</code></pre>
       <div class="callout">
         <div class="callout__title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>

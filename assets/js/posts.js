@@ -19,7 +19,7 @@ window.SITE = {
     "记录学习、复现与一点胡思乱想。"
   ],
   social: [
-    { icon: "github", label: "GitHub", url: "https://github.com/" },
+    { icon: "github", label: "GitHub", url: "https://github.com/zidurile" },
     { icon: "mail", label: "邮箱", url: "mailto:hello@example.com" }
   ]
 };
