@@ -967,6 +967,7 @@
   var MUSIC_INDEX_KEY = "zidurile-music-index";
   var MUSIC_COVER_SIZE = 500;
   var MUSIC_UNAVAIL_KEY = "zidurile-music-unavail";
+  var MUSIC_COVER_KEY = "zidurile-music-cover";
   function musicTrackId(url) {
     var m = /[?&]id=([A-Za-z0-9]+)/.exec(url || "");
     return m ? m[1] : "";
@@ -1012,7 +1013,10 @@
         '<ul class="music-list" id="musicList"></ul>' +
       "</section>" +
       '<button class="music-toggle" id="musicToggle" type="button" aria-label="打开音乐播放器" aria-expanded="false">' +
-        '<span class="music-toggle__disc">' + icon("music") + "</span>" +
+        '<span class="music-toggle__disc">' +
+          '<img class="music-toggle__cover" id="musicToggleCover" alt="" hidden>' +
+          '<span class="music-toggle__icon">' + icon("music") + "</span>" +
+        "</span>" +
       "</button>";
     document.body.appendChild(root);
 
@@ -1024,6 +1028,7 @@
     var titleEl = $("#musicTitle");
     var artistEl = $("#musicArtist");
     var coverEl = $("#musicCover");
+    var toggleCoverEl = $("#musicToggleCover");
     var heroBg = $("#musicHeroBg");
     var playBtn = $("#musicPlay");
     var muteBtn = $("#musicMute");
@@ -1088,6 +1093,17 @@
         coverEl.removeAttribute("src");
         heroBg.style.backgroundImage = "none";
       }
+      var toggleSrc = t.picSm || src;
+      if (toggleCoverEl) {
+        if (toggleSrc) {
+          toggleCoverEl.hidden = false;
+          if (toggleCoverEl.getAttribute("src") !== toggleSrc) toggleCoverEl.src = toggleSrc;
+          try { localStorage.setItem(MUSIC_COVER_KEY, toggleSrc); } catch (e) {}
+        } else {
+          toggleCoverEl.hidden = true;
+          toggleCoverEl.removeAttribute("src");
+        }
+      }
     }
     function applyTrack() {
       if (!tracks.length) return;
@@ -1145,6 +1161,20 @@
       return ((from % tracks.length) + tracks.length) % tracks.length;
     }
     function goNext(autoplay) { loadIndex(nextPlayableIndex(index + 1), autoplay); }
+
+    if (toggleCoverEl) {
+      toggleCoverEl.addEventListener("error", function () {
+        toggleCoverEl.hidden = true;
+        toggleCoverEl.removeAttribute("src");
+      });
+      try {
+        var cachedCover = localStorage.getItem(MUSIC_COVER_KEY);
+        if (cachedCover) {
+          toggleCoverEl.hidden = false;
+          toggleCoverEl.src = cachedCover;
+        }
+      } catch (e) {}
+    }
 
     coverEl.addEventListener("error", function () {
       var t = tracks[index];
@@ -1403,6 +1433,9 @@
     });
 
     setFill(volEl, vol * 100);
+
+    var eager = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1200); };
+    eager(function () { loadPlaylist(); }, { timeout: 3000 });
   }
 
   function boot() {
