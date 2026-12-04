@@ -959,12 +959,18 @@
   /* ---------------- 启动 ---------------- */
   /* ---------------- 音乐播放器（QQ 音乐歌单） ---------------- */
   var MUSIC_HOSTS = [
-    "https://api.injahow.cn/meting/",
-    "https://api.qijieya.cn/meting/"
+    "https://api.qijieya.cn/meting/",
+    "https://api.injahow.cn/meting/"
   ];
   var MUSIC_PLAYLIST_ID = "8980432638";
   var MUSIC_VOL_KEY = "zidurile-music-vol";
   var MUSIC_INDEX_KEY = "zidurile-music-index";
+  var MUSIC_COVER_SIZE = 500;
+  var MUSIC_UNAVAIL_KEY = "zidurile-music-unavail";
+  function musicTrackId(url) {
+    var m = /[?&]id=([A-Za-z0-9]+)/.exec(url || "");
+    return m ? m[1] : "";
+  }
 
   function initMusicPlayer() {
     if (document.getElementById("musicPlayer")) return;
@@ -978,11 +984,16 @@
           '<span class="music-panel__label">' + icon("music") + "QQ 音乐歌单</span>" +
           '<button class="music-iconbtn" id="musicClose" type="button" aria-label="收起播放器">' + icon("close") + "</button>" +
         "</div>" +
-        '<div class="music-now">' +
-          '<div class="music-cover"><img id="musicCover" alt="" width="56" height="56" hidden></div>' +
+        '<div class="music-hero">' +
+          '<div class="music-hero__bg" id="musicHeroBg"></div>' +
+          '<div class="music-cover">' +
+            '<img id="musicCover" alt="" width="72" height="72" hidden>' +
+            '<span class="music-cover__placeholder">' + icon("music") + "</span>" +
+          "</div>" +
           '<div class="music-now__meta">' +
             '<div class="music-now__title" id="musicTitle">正在加载歌单…</div>' +
             '<div class="music-now__artist" id="musicArtist"></div>' +
+            '<div class="music-now__state" id="musicState">等待播放</div>' +
           "</div>" +
         "</div>" +
         '<div class="music-seek">' +
@@ -1013,10 +1024,13 @@
     var titleEl = $("#musicTitle");
     var artistEl = $("#musicArtist");
     var coverEl = $("#musicCover");
+    var heroBg = $("#musicHeroBg");
     var playBtn = $("#musicPlay");
     var muteBtn = $("#musicMute");
     var curEl = $("#musicCur");
     var durEl = $("#musicDur");
+    var stateEl = $("#musicState");
+    var countEl = $("#musicCount");
 
     var audio = new Audio();
     audio.preload = "metadata";
@@ -1026,6 +1040,10 @@
     var hasSrc = false;
     var wantPlay = false;
     var skipGuard = 0;
+    var unavailSet = {};
+    try { unavailSet = JSON.parse(sessionStorage.getItem(MUSIC_UNAVAIL_KEY) || "{}") || {}; } catch (e) { unavailSet = {}; }
+    var probing = false;
+    var probedCount = 0;
 
     var vol = 0.8;
     try { var storedVol = localStorage.getItem(MUSIC_VOL_KEY); if (storedVol !== null) vol = Number(storedVol); } catch (e) {}
@@ -1039,14 +1057,37 @@
       var s = Math.floor(t % 60);
       return m + ":" + (s < 10 ? "0" : "") + s;
     }
+    function setFill(input, pct) {
+      pct = Math.max(0, Math.min(100, isFinite(pct) ? pct : 0));
+      input.style.setProperty("--p", pct + "%");
+    }
+    function inputPct(input) {
+      var max = Number(input.max) || 100;
+      return ((Number(input.value) || 0) / max) * 100;
+    }
     function setPlayState(playing) {
       playBtn.innerHTML = icon(playing ? "pause" : "play");
       playBtn.setAttribute("aria-label", playing ? "暂停" : "播放");
-      toggle.classList.toggle("is-playing", playing);
+      root.classList.toggle("is-playing", playing);
+      stateEl.textContent = playing ? "正在播放" : (hasSrc ? "已暂停" : "等待播放");
+      var act = listEl.querySelector(".music-item.is-active");
+      if (act) act.classList.toggle("is-playing", playing);
     }
     function scrollActive() {
       var el = listEl.querySelector(".music-item.is-active");
       if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+    }
+    function paintCover(t) {
+      var src = t.picHi || t.pic || "";
+      if (src) {
+        coverEl.hidden = false;
+        coverEl.src = src;
+        heroBg.style.backgroundImage = 'url("' + src.replace(/"/g, "%22") + '")';
+      } else {
+        coverEl.hidden = true;
+        coverEl.removeAttribute("src");
+        heroBg.style.backgroundImage = "none";
+      }
     }
     function applyTrack() {
       if (!tracks.length) return;
@@ -1054,6 +1095,7 @@
       audio.load();
       hasSrc = true;
       seek.value = "0";
+      setFill(seek, 0);
       curEl.textContent = "0:00";
       durEl.textContent = "0:00";
     }
@@ -1063,31 +1105,68 @@
       var t = tracks[index];
       titleEl.textContent = t.name || "未知曲目";
       artistEl.textContent = t.artist || "";
-      if (t.pic) { coverEl.src = t.pic; coverEl.hidden = false; }
-      else { coverEl.hidden = true; coverEl.removeAttribute("src"); }
+      paintCover(t);
       $$(".music-item", listEl).forEach(function (el) {
-        el.classList.toggle("is-active", Number(el.getAttribute("data-index")) === index);
+        var same = Number(el.getAttribute("data-index")) === index;
+        el.classList.toggle("is-active", same);
+        if (!same) el.classList.remove("is-playing");
       });
       try { localStorage.setItem(MUSIC_INDEX_KEY, String(index)); } catch (e) {}
       hasSrc = false;
-      if (autoplay) { applyTrack(); playCurrent(); }
-      else { seek.value = "0"; curEl.textContent = "0:00"; durEl.textContent = "0:00"; }
+      root.classList.remove("is-playing");
+      if (autoplay) {
+        applyTrack();
+        playCurrent();
+      } else {
+        stateEl.textContent = "等待播放";
+        seek.value = "0";
+        setFill(seek, 0);
+        curEl.textContent = "0:00";
+        durEl.textContent = "0:00";
+      }
       scrollActive();
     }
     function playCurrent() {
       wantPlay = true;
-      skipGuard = 0;
       var p = audio.play();
-      if (p && p.catch) p.catch(function () { wantPlay = false; });
+      if (p && p.catch) p.catch(function (err) {
+        if (!wantPlay) return;
+        wantPlay = false;
+        setPlayState(false);
+        if (err && err.name === "NotAllowedError") stateEl.textContent = "点击播放继续";
+      });
     }
-    function goNext(autoplay) { loadIndex(index + 1, autoplay); }
+    function nextPlayableIndex(from) {
+      if (!tracks.length) return from;
+      for (var k = 0; k < tracks.length; k++) {
+        var j = ((from + k) % tracks.length + tracks.length) % tracks.length;
+        if (!tracks[j].unavailable) return j;
+      }
+      return ((from % tracks.length) + tracks.length) % tracks.length;
+    }
+    function goNext(autoplay) { loadIndex(nextPlayableIndex(index + 1), autoplay); }
+
+    coverEl.addEventListener("error", function () {
+      var t = tracks[index];
+      if (!t) return;
+      if (t.pic && coverEl.getAttribute("src") !== t.pic) {
+        coverEl.src = t.pic;
+        heroBg.style.backgroundImage = 'url("' + t.pic.replace(/"/g, "%22") + '")';
+      } else {
+        coverEl.hidden = true;
+      }
+    });
 
     audio.addEventListener("loadedmetadata", function () {
       durEl.textContent = fmt(audio.duration);
     });
     audio.addEventListener("timeupdate", function () {
       var d = audio.duration;
-      if (d > 0) seek.value = String((audio.currentTime / d) * 100);
+      if (d > 0) {
+        var pct = (audio.currentTime / d) * 100;
+        seek.value = String(pct);
+        setFill(seek, pct);
+      }
       curEl.textContent = fmt(audio.currentTime);
     });
     audio.addEventListener("play", function () { setPlayState(true); });
@@ -1096,9 +1175,22 @@
     audio.addEventListener("ended", function () { goNext(true); });
     audio.addEventListener("error", function () {
       if (!wantPlay) return;
+      var bad = tracks[index];
+      if (bad) {
+        bad.unavailable = true;
+        unavailSet[bad.id || musicTrackId(bad.url)] = 1;
+        saveUnavail();
+        markItem(bad);
+        updateCount();
+      }
       skipGuard++;
-      if (skipGuard > tracks.length) { wantPlay = false; showToast("歌单暂时无法播放，请稍后再试"); return; }
-      showToast("该曲目暂不可播放");
+      if (skipGuard > tracks.length) {
+        wantPlay = false;
+        stateEl.textContent = "歌单暂时无法播放";
+        showToast("歌单暂时无法播放，请稍后再试");
+        return;
+      }
+      if (skipGuard === 1) showToast("部分曲目暂不可播放，已自动跳过");
       goNext(true);
     });
 
@@ -1115,6 +1207,7 @@
     $("#musicNext").addEventListener("click", function () { goNext(true); });
     $("#musicPrev").addEventListener("click", function () { loadIndex(index - 1, true); });
     seek.addEventListener("input", function () {
+      setFill(seek, inputPct(seek));
       var d = audio.duration;
       if (d > 0) audio.currentTime = (Number(seek.value) / 100) * d;
     });
@@ -1124,6 +1217,7 @@
       audio.muted = false;
       muteBtn.innerHTML = icon("volume");
       muteBtn.setAttribute("aria-label", "静音");
+      setFill(volEl, inputPct(volEl));
       try { localStorage.setItem(MUSIC_VOL_KEY, String(nv)); } catch (e) {}
     });
     muteBtn.addEventListener("click", function () {
@@ -1132,22 +1226,113 @@
       muteBtn.setAttribute("aria-label", audio.muted ? "取消静音" : "静音");
     });
 
+    function saveUnavail() {
+      try { sessionStorage.setItem(MUSIC_UNAVAIL_KEY, JSON.stringify(unavailSet)); } catch (e) {}
+    }
+    function markItem(t) {
+      var i = tracks.indexOf(t);
+      if (i < 0) return;
+      var btn = listEl.querySelector('.music-item[data-index="' + i + '"]');
+      if (!btn) return;
+      btn.classList.toggle("is-unavailable", !!t.unavailable);
+      if (t.unavailable) btn.setAttribute("aria-disabled", "true");
+      else btn.removeAttribute("aria-disabled");
+    }
+    function updateCount() {
+      if (!tracks.length) return;
+      var playable = 0;
+      for (var i = 0; i < tracks.length; i++) if (!tracks[i].unavailable) playable++;
+      countEl.textContent = probing ? "检测中 " + probedCount + "/" + tracks.length : playable + " / " + tracks.length + " 首可播";
+    }
+    function checkTrack(t, cb) {
+      var a = new Audio();
+      var settled = false;
+      var timer = setTimeout(function () { finish("unknown"); }, 12000);
+      function finish(state) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        a.onloadedmetadata = null;
+        a.onerror = null;
+        try { a.removeAttribute("src"); a.load(); } catch (e) {}
+        cb(state);
+      }
+      a.preload = "metadata";
+      a.onloadedmetadata = function () { finish("ok"); };
+      a.onerror = function () { finish("bad"); };
+      a.src = t.url;
+      a.load();
+    }
+    function probeAvailability() {
+      if (probing) return;
+      var queue = tracks.filter(function (t) { return !t.unavailable; });
+      if (!queue.length) { updateCount(); return; }
+      probing = true;
+      probedCount = 0;
+      updateCount();
+      var active = 0;
+      var MAX = 5;
+      function pump() {
+        while (active < MAX && queue.length) {
+          (function (t) {
+            active++;
+            checkTrack(t, function (state) {
+              active--;
+              probedCount++;
+              if (state === "bad") {
+                t.unavailable = true;
+                unavailSet[t.id || musicTrackId(t.url)] = 1;
+                saveUnavail();
+                markItem(t);
+              }
+              updateCount();
+              pump();
+            });
+          })(queue.shift());
+        }
+        if (active === 0 && !queue.length) {
+          probing = false;
+          updateCount();
+        }
+      }
+      pump();
+    }
+
     function renderList() {
       listEl.innerHTML = tracks.map(function (t, i) {
         return "<li>" +
-          '<button class="music-item" type="button" data-index="' + i + '">' +
-            '<span class="music-item__no">' + (i + 1) + "</span>" +
+          '<button class="music-item' + (t.unavailable ? " is-unavailable" : "") + '" type="button" data-index="' + i + '"' + (t.unavailable ? ' aria-disabled="true"' : "") + ">" +
+            '<span class="music-item__thumb">' +
+              '<img class="music-item__cover" loading="lazy" alt="" src="' + esc(t.picSm || t.pic || "") + '">' +
+              '<span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>' +
+            "</span>" +
             '<span class="music-item__body">' +
               '<span class="music-item__name">' + esc(t.name || "未知曲目") + "</span>" +
               '<span class="music-item__artist">' + esc(t.artist || "") + "</span>" +
             "</span>" +
+            '<span class="music-item__badge">不可播</span>' +
           "</button></li>";
       }).join("");
+      $$(".music-item__cover", listEl).forEach(function (img) {
+        img.addEventListener("error", function () {
+          var btn = img.closest(".music-item");
+          var idx = btn ? Number(btn.getAttribute("data-index")) : -1;
+          var t = tracks[idx];
+          if (t && t.pic && img.getAttribute("src") !== t.pic) img.src = t.pic;
+          else img.style.visibility = "hidden";
+        });
+      });
     }
     listEl.addEventListener("click", function (e) {
       var btn = e.target.closest(".music-item");
       if (!btn) return;
-      loadIndex(Number(btn.getAttribute("data-index")), true);
+      var i = Number(btn.getAttribute("data-index"));
+      var t = tracks[i];
+      if (t && t.unavailable) {
+        showToast("该曲目暂不可播放，已标记为不可播");
+        return;
+      }
+      loadIndex(i, true);
     });
 
     function loadPlaylist() {
@@ -1162,14 +1347,25 @@
         }).then(function (data) {
           if (!Array.isArray(data) || !data.length) throw new Error("empty");
           tracks = data.map(function (x) {
-            return { name: x.name, artist: x.artist, url: x.url, pic: x.pic, lrc: x.lrc };
+            var m = /[?&]id=([A-Za-z0-9]+)/.exec(x.pic || "");
+            var mid = m ? m[1] : "";
+            var hi = mid
+              ? "https://y.qq.com/music/photo_new/T002R" + MUSIC_COVER_SIZE + "x" + MUSIC_COVER_SIZE + "M000" + mid + ".jpg"
+              : "";
+            var sm = mid
+              ? "https://y.qq.com/music/photo_new/T002R150x150M000" + mid + ".jpg"
+              : "";
+            var tid = musicTrackId(x.url);
+            return { name: x.name, artist: x.artist, url: x.url, pic: x.pic, picHi: hi, picSm: sm, id: tid, unavailable: !!unavailSet[tid] };
           });
           renderList();
-          $("#musicCount").textContent = tracks.length + " 首";
+          countEl.textContent = tracks.length + " 首";
           var saved = 0;
           try { saved = Number(localStorage.getItem(MUSIC_INDEX_KEY) || 0) || 0; } catch (e) {}
           if (saved >= tracks.length) saved = 0;
           loadIndex(saved, false);
+          updateCount();
+          probeAvailability();
         }).catch(function () {
           hostIndex++;
           if (hostIndex < MUSIC_HOSTS.length) attempt();
@@ -1177,6 +1373,7 @@
             loaded = false;
             titleEl.textContent = "歌单加载失败";
             artistEl.textContent = "请稍后重试";
+            stateEl.textContent = "";
             showToast("歌单加载失败，请稍后再试");
           }
         });
@@ -1204,6 +1401,8 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && !panel.hidden) closePanel();
     });
+
+    setFill(volEl, vol * 100);
   }
 
   function boot() {
