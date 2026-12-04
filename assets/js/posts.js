@@ -231,6 +231,11 @@ int main(){
     content: `
       <p class="lead">这次比赛的排名不算理想，感觉月赛的题目目前最多做到 C 题，就先写一个 A~C 的题解，把题意、思路和代码记录下来。</p>
 
+      <figure class="post-figure">
+        <img src="assets/img/nowcoder-141-rank.png" width="1498" height="193" loading="lazy" alt="牛客小白月赛 141 排名榜，第 198 名 zidurile，通过 3 题，罚时 82">
+        <figcaption>本场排名：第 198 名，通过 3 题，罚时 82</figcaption>
+      </figure>
+
       <h2>A. 竹林系昵称</h2>
       <p>题目链接：<a href="https://ac.nowcoder.com/acm/contest/144700/A" target="_blank" rel="noopener">牛客网 · 小白月赛 141 A</a></p>
 
