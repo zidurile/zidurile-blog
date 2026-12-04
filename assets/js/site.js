@@ -115,7 +115,14 @@
     compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
     book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z"/><path d="M4 18.5V5.5"/><path d="M8 7h8"/>',
     hash: '<path d="M9 3 7 21M17 3l-2 18M4 8h17M3 16h17"/>',
-    send: '<path d="m21 3-9.5 18-2.3-7.2L3 11.5 21 3Z"/><path d="m9.2 13.8 4.3-4.3"/>'
+    send: '<path d="m21 3-9.5 18-2.3-7.2L3 11.5 21 3Z"/><path d="m9.2 13.8 4.3-4.3"/>',
+    music: '<path d="M9 17.5V6l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+    play: '<path fill="currentColor" stroke="none" d="M8 5.2v13.6L19 12Z"/>',
+    pause: '<rect x="7" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.2" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/>',
+    prev: '<path fill="currentColor" stroke="none" d="M7 5h3v14H7z"/><path fill="currentColor" stroke="none" d="M18 5v14L9.5 12Z"/>',
+    next: '<path fill="currentColor" stroke="none" d="M14 5h3v14h-3z"/><path fill="currentColor" stroke="none" d="M6 5v14l8.5-7Z"/>',
+    volume: '<path d="M11 5 6.5 9H3v6h3.5L11 19Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8 8 0 0 1 0 12"/>',
+    volumeMute: '<path d="M11 5 6.5 9H3v6h3.5L11 19Z"/><path d="m15.5 9 5 6M20.5 9l-5 6"/>'
   };
 
   function icon(name, cls) {
@@ -950,6 +957,255 @@
   }
 
   /* ---------------- 启动 ---------------- */
+  /* ---------------- 音乐播放器（QQ 音乐歌单） ---------------- */
+  var MUSIC_HOSTS = [
+    "https://api.injahow.cn/meting/",
+    "https://api.qijieya.cn/meting/"
+  ];
+  var MUSIC_PLAYLIST_ID = "8980432638";
+  var MUSIC_VOL_KEY = "zidurile-music-vol";
+  var MUSIC_INDEX_KEY = "zidurile-music-index";
+
+  function initMusicPlayer() {
+    if (document.getElementById("musicPlayer")) return;
+
+    var root = document.createElement("div");
+    root.className = "music-player";
+    root.id = "musicPlayer";
+    root.innerHTML =
+      '<section class="music-panel" id="musicPanel" hidden aria-label="QQ 音乐播放器">' +
+        '<div class="music-panel__head">' +
+          '<span class="music-panel__label">' + icon("music") + "QQ 音乐歌单</span>" +
+          '<button class="music-iconbtn" id="musicClose" type="button" aria-label="收起播放器">' + icon("close") + "</button>" +
+        "</div>" +
+        '<div class="music-now">' +
+          '<div class="music-cover"><img id="musicCover" alt="" width="56" height="56" hidden></div>' +
+          '<div class="music-now__meta">' +
+            '<div class="music-now__title" id="musicTitle">正在加载歌单…</div>' +
+            '<div class="music-now__artist" id="musicArtist"></div>' +
+          "</div>" +
+        "</div>" +
+        '<div class="music-seek">' +
+          '<input class="music-range" id="musicSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="播放进度">' +
+          '<div class="music-times"><span id="musicCur">0:00</span><span id="musicDur">0:00</span></div>' +
+        "</div>" +
+        '<div class="music-controls">' +
+          '<button class="music-iconbtn" id="musicPrev" type="button" aria-label="上一首">' + icon("prev") + "</button>" +
+          '<button class="music-play" id="musicPlay" type="button" aria-label="播放">' + icon("play") + "</button>" +
+          '<button class="music-iconbtn" id="musicNext" type="button" aria-label="下一首">' + icon("next") + "</button>" +
+          '<span class="music-spacer"></span>' +
+          '<button class="music-iconbtn" id="musicMute" type="button" aria-label="静音">' + icon("volume") + "</button>" +
+          '<input class="music-volume" id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="音量">' +
+        "</div>" +
+        '<div class="music-list__head"><span>播放列表</span><span id="musicCount">0 首</span></div>' +
+        '<ul class="music-list" id="musicList"></ul>' +
+      "</section>" +
+      '<button class="music-toggle" id="musicToggle" type="button" aria-label="打开音乐播放器" aria-expanded="false">' +
+        '<span class="music-toggle__disc">' + icon("music") + "</span>" +
+      "</button>";
+    document.body.appendChild(root);
+
+    var panel = $("#musicPanel");
+    var toggle = $("#musicToggle");
+    var listEl = $("#musicList");
+    var seek = $("#musicSeek");
+    var volEl = $("#musicVolume");
+    var titleEl = $("#musicTitle");
+    var artistEl = $("#musicArtist");
+    var coverEl = $("#musicCover");
+    var playBtn = $("#musicPlay");
+    var muteBtn = $("#musicMute");
+    var curEl = $("#musicCur");
+    var durEl = $("#musicDur");
+
+    var audio = new Audio();
+    audio.preload = "metadata";
+    var tracks = [];
+    var index = 0;
+    var loaded = false;
+    var hasSrc = false;
+    var wantPlay = false;
+    var skipGuard = 0;
+
+    var vol = 0.8;
+    try { var storedVol = localStorage.getItem(MUSIC_VOL_KEY); if (storedVol !== null) vol = Number(storedVol); } catch (e) {}
+    if (!(vol >= 0 && vol <= 1)) vol = 0.8;
+    audio.volume = vol;
+    volEl.value = String(vol);
+
+    function fmt(t) {
+      if (!isFinite(t) || t < 0) t = 0;
+      var m = Math.floor(t / 60);
+      var s = Math.floor(t % 60);
+      return m + ":" + (s < 10 ? "0" : "") + s;
+    }
+    function setPlayState(playing) {
+      playBtn.innerHTML = icon(playing ? "pause" : "play");
+      playBtn.setAttribute("aria-label", playing ? "暂停" : "播放");
+      toggle.classList.toggle("is-playing", playing);
+    }
+    function scrollActive() {
+      var el = listEl.querySelector(".music-item.is-active");
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+    }
+    function applyTrack() {
+      if (!tracks.length) return;
+      audio.src = tracks[index].url;
+      audio.load();
+      hasSrc = true;
+      seek.value = "0";
+      curEl.textContent = "0:00";
+      durEl.textContent = "0:00";
+    }
+    function loadIndex(i, autoplay) {
+      if (!tracks.length) return;
+      index = ((i % tracks.length) + tracks.length) % tracks.length;
+      var t = tracks[index];
+      titleEl.textContent = t.name || "未知曲目";
+      artistEl.textContent = t.artist || "";
+      if (t.pic) { coverEl.src = t.pic; coverEl.hidden = false; }
+      else { coverEl.hidden = true; coverEl.removeAttribute("src"); }
+      $$(".music-item", listEl).forEach(function (el) {
+        el.classList.toggle("is-active", Number(el.getAttribute("data-index")) === index);
+      });
+      try { localStorage.setItem(MUSIC_INDEX_KEY, String(index)); } catch (e) {}
+      hasSrc = false;
+      if (autoplay) { applyTrack(); playCurrent(); }
+      else { seek.value = "0"; curEl.textContent = "0:00"; durEl.textContent = "0:00"; }
+      scrollActive();
+    }
+    function playCurrent() {
+      wantPlay = true;
+      skipGuard = 0;
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () { wantPlay = false; });
+    }
+    function goNext(autoplay) { loadIndex(index + 1, autoplay); }
+
+    audio.addEventListener("loadedmetadata", function () {
+      durEl.textContent = fmt(audio.duration);
+    });
+    audio.addEventListener("timeupdate", function () {
+      var d = audio.duration;
+      if (d > 0) seek.value = String((audio.currentTime / d) * 100);
+      curEl.textContent = fmt(audio.currentTime);
+    });
+    audio.addEventListener("play", function () { setPlayState(true); });
+    audio.addEventListener("pause", function () { setPlayState(false); });
+    audio.addEventListener("playing", function () { skipGuard = 0; });
+    audio.addEventListener("ended", function () { goNext(true); });
+    audio.addEventListener("error", function () {
+      if (!wantPlay) return;
+      skipGuard++;
+      if (skipGuard > tracks.length) { wantPlay = false; showToast("歌单暂时无法播放，请稍后再试"); return; }
+      showToast("该曲目暂不可播放");
+      goNext(true);
+    });
+
+    playBtn.addEventListener("click", function () {
+      if (!tracks.length) return;
+      if (audio.paused) {
+        if (!hasSrc) applyTrack();
+        playCurrent();
+      } else {
+        wantPlay = false;
+        audio.pause();
+      }
+    });
+    $("#musicNext").addEventListener("click", function () { goNext(true); });
+    $("#musicPrev").addEventListener("click", function () { loadIndex(index - 1, true); });
+    seek.addEventListener("input", function () {
+      var d = audio.duration;
+      if (d > 0) audio.currentTime = (Number(seek.value) / 100) * d;
+    });
+    volEl.addEventListener("input", function () {
+      var nv = Number(volEl.value);
+      audio.volume = nv;
+      audio.muted = false;
+      muteBtn.innerHTML = icon("volume");
+      muteBtn.setAttribute("aria-label", "静音");
+      try { localStorage.setItem(MUSIC_VOL_KEY, String(nv)); } catch (e) {}
+    });
+    muteBtn.addEventListener("click", function () {
+      audio.muted = !audio.muted;
+      muteBtn.innerHTML = icon(audio.muted ? "volumeMute" : "volume");
+      muteBtn.setAttribute("aria-label", audio.muted ? "取消静音" : "静音");
+    });
+
+    function renderList() {
+      listEl.innerHTML = tracks.map(function (t, i) {
+        return "<li>" +
+          '<button class="music-item" type="button" data-index="' + i + '">' +
+            '<span class="music-item__no">' + (i + 1) + "</span>" +
+            '<span class="music-item__body">' +
+              '<span class="music-item__name">' + esc(t.name || "未知曲目") + "</span>" +
+              '<span class="music-item__artist">' + esc(t.artist || "") + "</span>" +
+            "</span>" +
+          "</button></li>";
+      }).join("");
+    }
+    listEl.addEventListener("click", function (e) {
+      var btn = e.target.closest(".music-item");
+      if (!btn) return;
+      loadIndex(Number(btn.getAttribute("data-index")), true);
+    });
+
+    function loadPlaylist() {
+      if (loaded) return;
+      loaded = true;
+      var hostIndex = 0;
+      function attempt() {
+        var url = MUSIC_HOSTS[hostIndex] + "?server=tencent&type=playlist&id=" + MUSIC_PLAYLIST_ID;
+        fetch(url).then(function (r) {
+          if (!r.ok) throw new Error("http " + r.status);
+          return r.json();
+        }).then(function (data) {
+          if (!Array.isArray(data) || !data.length) throw new Error("empty");
+          tracks = data.map(function (x) {
+            return { name: x.name, artist: x.artist, url: x.url, pic: x.pic, lrc: x.lrc };
+          });
+          renderList();
+          $("#musicCount").textContent = tracks.length + " 首";
+          var saved = 0;
+          try { saved = Number(localStorage.getItem(MUSIC_INDEX_KEY) || 0) || 0; } catch (e) {}
+          if (saved >= tracks.length) saved = 0;
+          loadIndex(saved, false);
+        }).catch(function () {
+          hostIndex++;
+          if (hostIndex < MUSIC_HOSTS.length) attempt();
+          else {
+            loaded = false;
+            titleEl.textContent = "歌单加载失败";
+            artistEl.textContent = "请稍后重试";
+            showToast("歌单加载失败，请稍后再试");
+          }
+        });
+      }
+      attempt();
+    }
+
+    function openPanel() {
+      panel.hidden = false;
+      root.classList.add("is-open");
+      toggle.setAttribute("aria-expanded", "true");
+      loadPlaylist();
+      setTimeout(scrollActive, 60);
+    }
+    function closePanel() {
+      panel.hidden = true;
+      root.classList.remove("is-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      if (panel.hidden) openPanel(); else closePanel();
+    });
+    $("#musicClose").addEventListener("click", closePanel);
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !panel.hidden) closePanel();
+    });
+  }
+
   function boot() {
     initHeroActions();
     renderHeader();
@@ -962,6 +1218,7 @@
     initSearch();
     renderFooter();
     initVisitStats();
+    initMusicPlayer();
 
     if (page === "home") initHome();
     else if (page === "archives") initArchives();
