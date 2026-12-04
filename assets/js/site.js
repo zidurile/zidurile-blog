@@ -778,6 +778,7 @@
     $$("#articleBody pre").forEach(function (pre) {
       var code = pre.querySelector("code");
       if (!code) return;
+      highlightCode(code);
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "code-copy";
@@ -791,6 +792,14 @@
       });
       pre.appendChild(btn);
     });
+  }
+
+  function highlightCode(code) {
+    if (!window.hljs || !code || code.dataset.highlighted === "yes") return;
+    try {
+      window.hljs.highlightElement(code);
+      code.dataset.highlighted = "yes";
+    } catch (e) {}
   }
 
   function copyText(text) {
