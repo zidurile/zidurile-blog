@@ -220,5 +220,188 @@ int main(){
       <h2>小结</h2>
       <p>A、B 是签到与奇偶性观察，C 考的是把行列翻转拆开分类讨论，D 则是标准的区间 DP。等能力再强一些，再回来补 E、F。</p>
     `
+  },
+  {
+    slug: "nowcoder-monthly-141",
+    title: "牛客小白月赛 141（A~C）",
+    date: "2026-12-04",
+    category: "算法竞赛",
+    tags: ["牛客", "题解", "算法", "BFS", "位运算", "思维", "模拟", "奇偶性"],
+    excerpt: "牛客小白月赛 141 的 A~C 题思路与代码，从签到模拟到位运算构造，再到带昼夜状态的三维 BFS",
+    content: `
+      <p class="lead">这次比赛的排名不算理想，感觉月赛的题目目前最多做到 C 题，就先写一个 A~C 的题解，把题意、思路和代码记录下来。</p>
+
+      <h2>A. 竹林系昵称</h2>
+      <p>题目链接：<a href="https://ac.nowcoder.com/acm/contest/144700/A" target="_blank" rel="noopener">牛客网 · 小白月赛 141 A</a></p>
+
+      <h3>题意</h3>
+      <p>给定 <code>n</code> 个拼音。如果一个字的拼音以 <code>zh</code> 开头，称它为竹系字；如果以 <code>l</code> 开头，称它为林系字。竹林系昵称指的是第一个字为竹系字、第二个字为林系字的两字词语。</p>
+      <p>需要从给定的 <code>n</code> 个字中选择两个下标 <code>i, j</code>（<code>1 ≤ i &lt; j ≤ n</code>），要求第 <code>i</code> 个字是竹系字、第 <code>j</code> 个字是林系字，求满足条件的组合数量。</p>
+      <p>第一行输入一个正整数 <code>n (1 ≤ n ≤ 100)</code>，此后 <code>n</code> 行每行一个长度不超过 20、仅由小写字母组成的拼音。输出一个整数表示组合数。</p>
+      <p>例如输入 <code>zha / lie / zhu / lin / qian / wai / he / xie</code>，满足条件的下标对有 <code>(1,2)</code>、<code>(1,4)</code>、<code>(3,4)</code>，输出 3。</p>
+
+      <h3>思路</h3>
+      <p>很正常的签到题，直接双重循环枚举下标对即可。外层找到以 <code>zh</code> 开头的字，内层统计它后面有多少个以 <code>l</code> 开头的字。</p>
+
+      <h3>代码</h3>
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    int n;
+    cin&gt;&gt;n;
+    vector&lt;string&gt; a(n);
+    for (int i=0;i&lt;n;i++){
+        cin&gt;&gt;a[i];
+    }
+    int cnt=0;
+    for (int i=0;i&lt;n;i++){
+        if(a[i].substr(0,2) =="zh"){
+            for(int j=i+1;j&lt;n;j++){
+                if (a[j][0]=='l'){
+                    cnt++;
+                }
+            }
+        }
+    }
+    cout&lt;&lt;cnt;
+    return 0;
+}</code></pre>
+
+      <h2>B. 竹林的竹简</h2>
+      <p>题目链接：<a href="https://ac.nowcoder.com/acm/contest/144700/B" target="_blank" rel="noopener">牛客网 · 小白月赛 141 B</a></p>
+
+      <h3>题意</h3>
+      <p>有 <code>2 × n</code> 枚竹简，编号为 <code>0, 1, ..., 2n-1</code>，要把它们分成两条长度均为 <code>n</code> 的序列 <code>a</code> 和 <code>b</code>，每个号恰好用一次，要求：</p>
+      <ul>
+        <li>两个序列都严格递增；</li>
+        <li>对每个 <code>i</code>，满足 <code>a_i ⊕ b_i = 1</code>。</li>
+      </ul>
+      <p>输入一个正整数 <code>n (1 ≤ n ≤ 10⁴)</code>，输出任意一组满足条件的两个序列。</p>
+
+      <h3>思路</h3>
+      <p>关键在于异或的性质：如果两个数只差最低位，即 <code>(2i) ⊕ (2i+1) = 1</code>，那么它们正好满足异或为 1。于是把编号两两配对，所有偶数按顺序放进 <code>a</code>，所有奇数按顺序放进 <code>b</code>，两个序列都严格递增，每个位置上的异或也都为 1。</p>
+
+      <h3>代码</h3>
+      <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    for (int i = 0; i &lt; n; i++) {
+        cout &lt;&lt; 2 * i &lt;&lt; " ";
+    }
+    cout &lt;&lt; '\\n';
+    for (int i = 0; i &lt; n; i++) {
+        cout &lt;&lt; 2 * i + 1 &lt;&lt; " ";
+    }
+    cout &lt;&lt; '\\n';
+    return 0;
+}</code></pre>
+
+      <h2>C. 梦境地图</h2>
+      <p>题目链接：<a href="https://ac.nowcoder.com/acm/contest/144700/C" target="_blank" rel="noopener">牛客网 · 小白月赛 141 C</a></p>
+
+      <h3>题意</h3>
+      <p>给定一个 <code>n</code> 行 <code>m</code> 列的网格，每个格子是以下字符之一：</p>
+      <ul>
+        <li><code>S</code>、<code>E</code>：起点、出口，两种状态下均可通过；</li>
+        <li><code>.</code>：普通区域，两种状态下均可通过；</li>
+        <li><code>0</code>：仅白日状态下可通过；</li>
+        <li><code>1</code>：仅黑夜状态下可通过；</li>
+        <li><code>#</code>：障碍物，任何状态下都不可通过。</li>
+      </ul>
+      <p>初始时处于白日、位于起点。每次行动前，状态都会从白日切换为黑夜或从黑夜切换为白日。每次行动耗时 1 分钟，可以向上、下、左、右移动一格，也可以原地等待。移动时只要求目标格在切换后的状态下可通过，等待时当前格必须在切换后的状态下可通过。求到达出口的最少时间，无法到达输出 -1。</p>
+      <p>第一行输入数据组数 <code>T (1 ≤ T ≤ 100)</code>，每组第一行输入 <code>n, m (1 ≤ n, m ≤ 1000；2 ≤ n × m)</code>，此后 <code>n</code> 行每行一个长度为 <code>m</code> 的字符串。保证地图中恰有一个 <code>S</code> 和一个 <code>E</code>，且单个测试文件 <code>n × m</code> 之和不超过 <code>10⁶</code>。</p>
+
+      <h3>思路</h3>
+      <p>这题难度比前两题高一个量级。求最短路径，自然想到 BFS，但它和普通 BFS 不同的是每个格子有两种状态：白天和黑夜。因此 <code>dist</code> 不能只开二维，而要开三维 <code>dist[x][y][state]</code>，其中 <code>state</code> 表示当前处于哪种状态。</p>
+      <p>用结构体 <code>node</code> 记录 <code>x, y, state</code> 入队。每次从队列取出一个状态，下一步的状态一定是 <code>state ^ 1</code>，时间加一。方向数组加入原地等待（<code>dx = dy = 0</code>），然后依次判断是否越界、是否为墙、目标格在当前切换后的状态下是否可通过、该状态是否访问过，其余与普通 BFS 一致。第一次到达出口的时间就是答案，若队列为空仍未到达则输出 -1。</p>
+
+      <h3>代码</h3>
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+struct node{
+    int x,y;
+    int state;
+};
+int dx[]={-1,1,0,0,0};
+int dy[]={0,0,1,-1,0};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin&gt;&gt;t;
+    while(t--){
+        int n,m;
+        cin&gt;&gt;n&gt;&gt;m;
+        vector&lt;string&gt; g(n);
+        int sx=0,sy=0;
+        int ex=0,ey=0;
+        for (int i=0;i&lt;n;i++){
+            cin&gt;&gt;g[i];
+            for(int j=0;j&lt;m;j++){
+                if (g[i][j]=='S'){
+                    sx=i;
+                    sy=j;
+                }
+                if (g[i][j]=='E'){
+                    ex=i;
+                    ey=j;
+                }
+            }
+        }
+        vector&lt;vector&lt;vector&lt;int&gt;&gt;&gt; dist(n,vector&lt;vector&lt;int&gt;&gt;(m,vector&lt;int&gt;(2,-1)));
+        queue&lt;node&gt; q;
+        q.push({sx,sy,0});
+        dist[sx][sy][0]=0;
+        int ans=-1;
+        while(!q.empty()){
+            node cur=q.front();
+            q.pop();
+            int x=cur.x;
+            int y=cur.y;
+            int state=cur.state;
+            int nextstate=state^1;
+            int nexttime=dist[x][y][state]+1;
+            for(int k=0;k&lt;5;k++){
+                int nx,ny;
+                nx=x+dx[k];
+                ny=y+dy[k];
+                if (nx&lt;0||nx&gt;=n||ny&lt;0||ny&gt;=m){
+                    continue;
+                }
+                char c=g[nx][ny];
+                if (c=='#'){
+                    continue;
+                }
+                if (c=='0'&amp;&amp;nextstate!=0){
+                    continue;
+                }
+                if (c=='1'&amp;&amp;nextstate!=1){
+                    continue;
+                }
+                if (dist[nx][ny][nextstate]!=-1){
+                    continue;
+                }
+                dist[nx][ny][nextstate]=nexttime;
+                if (nx==ex&amp;&amp;ny==ey){
+                    ans=nexttime;
+                    break;
+                }
+                q.push({nx,ny,nextstate});
+            }
+            if (ans!=-1){
+                break;
+            }
+        }
+        cout&lt;&lt;ans&lt;&lt;endl;
+    }
+    return 0;
+}</code></pre>
+
+      <h2>小结</h2>
+      <p>A 是签到模拟，B 考的是异或与构造的观察，C 则是把状态并入搜索维度后的三维 BFS。先把白天的状态当作起点，每次行动前状态取反，剩下的就是标准最短路径。</p>
+    `
   }
+
 ];
