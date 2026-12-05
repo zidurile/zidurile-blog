@@ -766,6 +766,841 @@ exec(open("solve.py").read())</code></pre>
 
       <p class="flag">moectf{pYtHoN_l@Ngu@GE-1s-5O_5Imp13_TH@t_w3_Can_m@ke_sOMe-small-and-practical-tools0}</p>
     `
+  },
+
+  {
+    slug: "pcpc-joint-contest-2026",
+    title: "PCPC 四校联合校赛题解（A~E、G）",
+    date: "2026-12-05",
+    category: "算法竞赛",
+    tags: ["PCPC", "联合校赛", "题解", "模拟", "双指针", "博弈论", "DFS", "区间合并"],
+    excerpt: "PCPC 四校联合校赛 A~E 与 G 的题解：签到题的向上取整、斗牛枚举、双指针回文判断、博弈论的奇偶性、三叉树后序遍历，以及区间合并解决回文数组",
+    content: `
+      <p class="lead">这是我们学校第一次和公大，警大，湖警一起联合举办的算法赛，还是很有纪念意义的，这次题目感觉对新手不太友好，中途看了一下解题数，还是有挺多高手的，还是老样子，只写自己写的出来的题解（下图不是最终的解题数）</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/pcpc/pcpc-01.png" width="1923" height="114" loading="lazy" alt="四校联合校赛现场解题数截图">
+      </figure>
+
+      <h2>A. 优惠券</h2>
+
+      <p class="label">题目描述</p>
+
+      <p>一件商品的原价为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math> 元。你手上有两种优惠券，由于优惠券不能叠加使用，所以你只能选择其中一张：</p>
+
+      <ol>
+        <li><strong>直接减</strong>：减免 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math> 元，即花 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x02212;</mo><mi>a</mi></mrow></math> 元；</li>
+        <li><strong>打折</strong>：价格乘以 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mi>b</mi></mrow><mrow><mn>100</mn></mrow></mfrac></mstyle></mrow></math>，然后<strong>向上取整</strong>，也就是花 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mo stretchy="true" fence="true" form="prefix">&#x02308;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mi>x</mi><mi>b</mi></mrow><mrow><mn>100</mn></mrow></mfrac></mstyle><mo stretchy="true" fence="true" form="postfix">&#x02309;</mo></mrow></mrow></math> 元。</li>
+      </ol>
+
+      <p>请你计算，最少需要花多少钱才能买下这件商品。</p>
+
+      <p class="label">输入格式</p>
+
+      <p>共<strong>三行</strong>，每行一个整数：</p>
+
+      <ul>
+        <li>第一行一个整数 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math>，表示商品原价；</li>
+        <li>第二行一个整数 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi></mrow></math>，表示直接减免的金额；</li>
+        <li>第三行一个整数 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi></mrow></math>，表示所打折扣的分子（即乘以 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi><mo>&#x0002F;</mo><mn>100</mn></mrow></math>）。</li>
+      </ul>
+
+      <p class="label">输出格式</p>
+
+      <p>一行一个整数，表示最小花费。</p>
+
+      <p class="label">输入输出样例 #1</p>
+
+      <p class="io-label">输入 #1</p>
+
+      <pre class="sample">39
+5
+50</pre>
+
+      <p class="io-label">输出 #1</p>
+
+      <pre class="sample">20</pre>
+
+      <p class="label">输入输出样例 #2</p>
+
+      <p class="io-label">输入 #2</p>
+
+      <pre class="sample">100
+20
+100</pre>
+
+      <p class="io-label">输出 #2</p>
+
+      <pre class="sample">80</pre>
+
+      <p class="label">说明/提示</p>
+
+      <p><strong>数据规模</strong>对于 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>80</mn><mi>&#x00025;</mi></mrow></math>  的数据有 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x02264;</mo><mi>x</mi><mo>&#x02264;</mo><msup><mn>10</mn><mn>4</mn></msup></mrow></math> ;</p>
+
+      <p>对于所有的数据有：</p>
+
+      <ul>
+        <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x02264;</mo><mi>T</mi><mo>&#x02264;</mo><mn>100</mn></mrow></math>；</li>
+        <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x02264;</mo><mi>a</mi><mo>&#x02264;</mo><mi>x</mi><mo>&#x02264;</mo><mn>8</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mn>16</mn></mrow></msup></mrow></math>；</li>
+        <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x02264;</mo><mi>b</mi><mo>&#x02264;</mo><mn>100</mn></mrow></math>。</li>
+      </ul>
+
+      <p>注意在大数字运算时可能产生的浮点误差。</p>
+
+      <h3>A. 题解</h3>
+
+      <p>这个题目就是一个非常正常的签到题，如果是cpp的话，会有两个坑，一个是数据溢出的问题，要用long long来解决，还有一个就是向上取整，要独立做一个判断，代码如下：</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+using i64 = long long;
+int main(){
+    i64 t;
+    cin&gt;&gt;t;
+    while(t--){
+        i64 x,a,b;
+        cin&gt;&gt;x&gt;&gt;a&gt;&gt;b;
+        i64 ans1,ans2;
+        ans1=x-a;
+        ans2=x*b/100;
+        if (x*b%100==0){
+            ans2=ans2;
+        }else{
+            ans2=ans2+1;
+        }
+        cout&lt;&lt;min(ans1,ans2)&lt;&lt;"\\n";
+    }
+    return 0;
+}</code></pre>
+
+      <h2>B. 斗牛</h2>
+
+      <p class="label">题目背景</p>
+
+      <p>斗牛是扑克牌的一种玩法，因其规则简单、游戏节奏快而广受欢迎。</p>
+
+      <p class="label">题目描述</p>
+
+      <p>一副扑克牌去掉大小王后共 52 张，四种花色、每种点数各 4 张。每局游戏中，一名玩家拿到其中的 5 张牌。</p>
+
+      <p>牌面的点数规定如下：</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>牌面</th>
+            <th>A</th>
+            <th>2 ~ 9</th>
+            <th>T（即 10）</th>
+            <th>J</th>
+            <th>Q</th>
+            <th>K</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>点数</td>
+            <td>1</td>
+            <td>与之相同的数字</td>
+            <td>10</td>
+            <td>10</td>
+            <td>10</td>
+            <td>10</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>玩家需要从这 5 张牌中<strong>选出 2 张或者 3 张</strong>，使得它们的点数之和是 <strong>10 的倍数</strong>（即 10、20 或 30）：</p>
+
+      <ul>
+        <li>如果能做到，这手牌称为「有牛」；此时剩下的 3 张（或 2 张）牌点数之和除以 10 的余数，就是牛的<strong>大小</strong>：余数为 1 叫「牛一」，余数为 2 叫「牛二」，……，余数为 0 则是最大的牌型 <strong>「牛牛」</strong>；</li>
+        <li>如果无论怎么选都做不到，这手牌称为 <strong>「没牛」</strong>。</li>
+      </ul>
+
+      <p>现在给出 n 手牌，请你判断每一手牌的大小。</p>
+
+      <p class="label">输入格式</p>
+
+      <p>第一行一个正整数 n，表示有 n 手牌。</p>
+
+      <p>接下来 n 行，每行 5 个由空格分隔的字符串 a,b,c,d,e，表示一名玩家拿到的 5 张牌，其中 10 记作 <code>T</code>，保证 a,b,c,d,e∈{A,2,3,4,5,6,7,8,9,T,J,Q,K}。</p>
+
+      <p>每一行的 5 张牌来自同一副牌，因此同一行内同一种点数最多只出现 4 次；不同行之间互相独立，允许出现相同的牌。</p>
+
+      <p class="label">输出格式</p>
+
+      <p>输出 n 行，每行一个整数 x，表示这手牌的大小：</p>
+
+      <ul>
+        <li>「没牛」输出 <code>-1</code>；</li>
+        <li>「牛牛」输出 <code>0</code>；</li>
+        <li>其余牌型输出对应的正整数，例如「牛一」输出 <code>1</code>，「牛九」输出 <code>9</code>。</li>
+      </ul>
+
+      <p class="label">输入输出样例</p>
+
+      <p class="io-label">输入 #1</p>
+
+      <pre class="sample">5
+A 2 7 4 5
+5 5 5 5 3
+T J Q K A
+5 5 T T J
+A A A A 2</pre>
+
+      <p class="io-label">输出 #1</p>
+
+      <pre class="sample">9
+3
+1
+0
+-1</pre>
+
+      <p class="io-label">输入 #2</p>
+
+      <pre class="sample">3
+T T 3 4 5
+T J Q 4 5
+K K 5 A 9</pre>
+
+      <p class="io-label">输出 #2</p>
+
+      <pre class="sample">2
+9
+5</pre>
+
+      <p class="label">说明/提示</p>
+
+      <p class="label">样例 1：</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>手牌</th>
+            <th>选出的牌</th>
+            <th>说明</th>
+            <th>剩余牌之和</th>
+            <th>输出</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>A 2 7 4 5</td>
+            <td>A、2、7</td>
+            <td>1+2+7=10</td>
+            <td>4+5=9</td>
+            <td><code>9</code>（牛九）</td>
+          </tr>
+          <tr>
+            <td>5 5 5 5 3</td>
+            <td>5、5</td>
+            <td>5+5=10</td>
+            <td>5+5+3=13，13mod10=3</td>
+            <td><code>3</code>（牛三）</td>
+          </tr>
+          <tr>
+            <td>T J Q K A</td>
+            <td>T、J</td>
+            <td>10+10=20；也可取 T、J、Q，10+10+10=30</td>
+            <td>10+10+1=21≡1</td>
+            <td><code>1</code>（牛一）</td>
+          </tr>
+          <tr>
+            <td>5 5 T T J</td>
+            <td>5、5</td>
+            <td>5+5=10</td>
+            <td>10+10+10=30，30mod10=0</td>
+            <td><code>0</code>（牛牛）</td>
+          </tr>
+          <tr>
+            <td>A A A A 2</td>
+            <td>无</td>
+            <td>任意两张之和为 2 或 3，任意三张之和为 3 或 4</td>
+            <td>—</td>
+            <td><code>-1</code>（没牛）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>对于 100% 的数据，1≤n≤1000 。</p>
+
+      <h3>B. 题解</h3>
+
+      <p>比较经典的模拟题，思路是先用map记录每个字母代表的数字，至于怎么得出是否可以找到牛牛，需要暴力枚举，根据排列组合可知暴力枚举的时间复杂度并不是特别大，所以暴力枚举的方法应该是可行的，这里需要注意，暴力枚举的时候需要枚举两个，一个是三张卡牌能%10=0的，还有一个是两张卡牌%10=0的，我这里还定义了一个check函数，用来判断是否有牛，以及有牛的情况下是牛几，代码如下</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+void check(int sum, int total, int &amp;ans){
+    if(sum % 10 == 0){
+        int x = (total - sum) % 10;
+        if(x == 0) ans = 0;
+        else if(ans != 0) ans = max(ans, x);
+    }
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    string card = "A23456789TJQK";
+    map&lt;char,int&gt; num;
+    for(int i = 0; i &lt; 13; i++){
+        num[card[i]] = min(i + 1, 10);
+    }
+    int n;
+    cin &gt;&gt; n;
+    while(n--){
+        int a[5];
+        int total = 0;
+        for(int i = 0; i &lt; 5; i++){
+            string s;
+            cin &gt;&gt; s;
+            a[i] = num[s[0]];
+            total += a[i];
+        }
+        int ans = -1;
+        for(int i = 0; i &lt; 5; i++){
+            for(int j = i + 1; j &lt; 5; j++){
+                for(int k = j + 1; k &lt; 5; k++){
+                    int sum = a[i] + a[j] + a[k];
+                    check(sum, total, ans);
+                }
+            }
+        }
+        for(int i = 0; i &lt; 5; i++){
+            for(int j = i + 1; j &lt; 5; j++){
+                int sum = a[i] + a[j];
+                check(sum, total, ans);
+            }
+        }
+        cout &lt;&lt; ans &lt;&lt; '\\n';
+    }
+    return 0;
+}</code></pre>
+
+      <h2>C. 回文判定</h2>
+
+      <p class="label">题目背景</p>
+
+      <p>小警在整理暗号纸条时发现，有些暗号正着读和反着读是一样的，这就是回文暗号。不过写暗号的人大小写比较随意，大写 A 和小写 a 代表同一个符号，不能因为大小写不一样就判定暗号不匹配。现在需要写一个程序，自动校验暗号是否是回文：不区分大小写，只看字母本身是否对称。</p>
+
+      <p class="label">题目描述</p>
+
+      <p>如果一个字符串<strong>正着读</strong>和<strong>倒着读</strong>完全一样，就称它是一个<strong>回文串</strong>。</p>
+
+      <p>本题特别规定：判断时<strong>不区分大小写</strong>，也就是把大写字母 <code>A</code> 和小写字母 <code>a</code> 看成<strong>同一个字母</strong>。</p>
+
+      <p>例如：</p>
+
+      <ul>
+        <li><code>abCcba</code>：忽略大小写后是 <code>abccba</code>，正着读倒着读一样，所以是回文串；</li>
+        <li><code>Abb</code>：忽略大小写后是 <code>abb</code>，倒过来是 <code>bba</code>，不一样，所以不是回文串。</li>
+      </ul>
+
+      <p>现在给定一个只由大写字母和小写字母组成的字符串 s（不含空格），请你判断它是不是回文串。</p>
+
+      <p class="label">输入格式</p>
+
+      <p>一行一个字符串 s。</p>
+
+      <p class="label">输出格式</p>
+
+      <p>如果是回文串，输出一行 <code>Yes</code>；否则输出一行 <code>No</code>。</p>
+
+      <p class="label">输入输出样例</p>
+
+      <p class="io-label">输入 #1</p>
+
+      <pre class="sample">Aa</pre>
+
+      <p class="io-label">输出 #1</p>
+
+      <pre class="sample">Yes</pre>
+
+      <p class="io-label">输入 #2</p>
+
+      <pre class="sample">Abb</pre>
+
+      <p class="io-label">输出 #2</p>
+
+      <pre class="sample">No</pre>
+
+      <p class="label">说明/提示</p>
+
+      <ul>
+        <li>1&lt;∣s∣&lt;100，其中 |s| 表示字符串的长度。</li>
+        <li>s中只含大写字母 <code>A</code>～<code>Z</code> 和小写字母 <code>a</code>～<code>z</code>，<strong>不含空格</strong>。</li>
+        <li><strong>忽略大小写</strong>：<code>'A'</code> 与 <code>'a'</code> 视为同一个字母；但 <code>'a'</code> 与 <code>'b'</code> 当然还是不同。</li>
+      </ul>
+
+      <h3>C. 题解</h3>
+
+      <p>感觉这个题目应该跟B题换个位置，这个题目就是双指针遍历，然后注意一下把字符串全部转小写或者转大写就行了，不多赘述，代码如下</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    string s;
+    cin&gt;&gt;s;
+    transform(s.begin(),s.end(),s.begin(),::tolower);
+    int l=0,r=s.size()-1;
+    while(l&lt;r){
+        if (s[l]==s[r]){
+            l++;
+            r--;
+        }else{
+            break;
+        }
+    }
+    if (l&lt;r){
+        cout&lt;&lt;"No";
+    }else{
+        cout&lt;&lt;"Yes";
+    }
+    return 0;
+}</code></pre>
+
+      <h2>D. 南昌拌粉</h2>
+
+      <p class="label">题目背景</p>
+
+      <p>清晨五点，赣江的水汽还没散，南昌人的一天，是从一碗拌粉开始的。</p>
+
+      <p>米粉在沸水里翻滚、捞起、沥干，拌上酱油、辣椒、萝卜干和花生米，再撒一把葱花。筷子一挑，米香扑鼻，辣意紧随其后。</p>
+
+      <p>这是米与时间的老交情，也是一座城最直白的温柔。</p>
+
+      <p>小P和小C不小心多点了一碗南昌拌粉，为了决定由谁来吃这多余的一碗拌粉，小P和小C决定来一场博弈游戏。</p>
+
+      <p class="label">题目描述</p>
+
+      <p>给定 n 堆花生，第 i 堆有 ai 个花生。设序列 a1,a2,⋯,an 的平均数为 x。此外，还会给定一个不大于 x 的数字 k。小 P 和小 C 将轮流进行以下操作直至一方胜出，小 P 先手：</p>
+
+      <ul>
+        <li>选定两堆花生 i,j，满足 ai&lt;x&lt;aj。若无法选出这样的两堆花生，则对方获胜。</li>
+        <li>从第 j 堆花生中拿出 k 个花生放到第 i 堆中。</li>
+      </ul>
+
+      <p>小 P 和小 C 都将用最优策略进行操作。</p>
+
+      <p>若游戏会无限进行下去，输出 <code>Draw</code>。若小 P 将获胜，输出 <code>P</code>。否则，输出 <code>C</code>。</p>
+
+      <p>小 P 一共会进行 T 场游戏，你需要告诉他每场游戏的结果。</p>
+
+      <p class="label">输入格式</p>
+
+      <p>第一行一个整数 T，表示共有 T 组数据。</p>
+
+      <p>每组数据共两行。</p>
+
+      <p>第一行输入两个整数 n,k。</p>
+
+      <p>第二行输入 n 个整数 ai。</p>
+
+      <p class="label">输出格式</p>
+
+      <p>共 T 行。</p>
+
+      <p>每行应为 <code>Draw</code>，<code>P</code>，<code>C</code> 中的一种。</p>
+
+      <p class="label">输入输出样例</p>
+
+      <p class="io-label">输入 #1</p>
+
+      <pre class="sample">1
+5 2
+1 5 7 9 13</pre>
+
+      <p class="io-label">输出 #1</p>
+
+      <pre class="sample">C</pre>
+
+      <p class="io-label">输入 #2</p>
+
+      <pre class="sample">2
+6 3
+4 7 5 3 1 16
+7 2
+2 6 4 8 12 4 6</pre>
+
+      <p class="io-label">输出 #2</p>
+
+      <pre class="sample">Draw
+C</pre>
+
+      <p class="label">说明/提示</p>
+
+      <p><strong>【样例 1 解释】</strong></p>
+
+      <p>平均数为 7。</p>
+
+      <p>小 P 可以选择 i=1,j=5 进行操作，使得花生数分别为 3,5,7,9,11。</p>
+
+      <p>小 C 可以选择 i=1,j=4 进行操作，使得花生数分别为 5,5,7,7,11。</p>
+
+      <p>小 P 可以选择 i=2,j=5 进行操作，使得花生数分别为 5,7,7,7,9。</p>
+
+      <p>小 C 可以选择 i=1,j=5 进行操作，使得花生数分别为 7,7,7,7,7。</p>
+
+      <p>小 P 无法进行操作。小 C 获胜。可以证明无论小 P 如何操作，小 C都有必胜策略。</p>
+
+      <p><strong>【数据规模与约定】</strong></p>
+
+      <p><strong>本题采用捆绑测试。</strong></p>
+
+      <p>设 x 为序列 a 的平均值。</p>
+
+      <p>对于 100% 的数据，保证：</p>
+
+      <ul>
+        <li>1≤T≤10</li>
+        <li>1≤n≤2×105</li>
+        <li>0≤ai≤109</li>
+        <li>1≤k≤x</li>
+        <li>x 为整数</li>
+      </ul>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:center">子任务</th>
+            <th style="text-align:center">分值</th>
+            <th style="text-align:center">特殊性质</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="text-align:center">1</td>
+            <td style="text-align:center">1</td>
+            <td style="text-align:center">A</td>
+          </tr>
+          <tr>
+            <td style="text-align:center">2</td>
+            <td style="text-align:center">1</td>
+            <td style="text-align:center">k=1</td>
+          </tr>
+          <tr>
+            <td style="text-align:center">3</td>
+            <td style="text-align:center">2</td>
+            <td style="text-align:center">n≤5,T=1</td>
+          </tr>
+          <tr>
+            <td style="text-align:center">4</td>
+            <td style="text-align:center">4</td>
+            <td style="text-align:center">n≤1000</td>
+          </tr>
+          <tr>
+            <td style="text-align:center">5</td>
+            <td style="text-align:center">7</td>
+            <td style="text-align:center">无</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>特殊性质 A：a1=a2=a3=⋯=an。</p>
+
+      <h3>D. 题解</h3>
+
+      <p>这是一个博弈论的题目，博弈论的题目感觉最重要的就是找到规律，比如奇偶性什么的，这里的规律就是</p>
+
+      <p>1.首先不会draw的条件是，每一个数跟所有数的总和以及每个数与k相余的值必须相等</p>
+
+      <p>2.如果不会平手，那么就是看奇偶性，也就是交换的次数，如果交换的次数是奇数，就是C获胜，偶数则是P获胜</p>
+
+      <p>交换次数的计算方法就是所有数和平均数相差的总和sum/（2*k）</p>
+
+      <p>代码如下：</p>
+
+      <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using i64 = long long;
+
+void solve() {
+    i64 n,k;
+    cin&gt;&gt;n&gt;&gt;k;
+    vector&lt;i64&gt; a(n);
+    for(int i=0;i&lt;n;i++){
+        cin&gt;&gt;a[i];
+    }
+    if(k==0){
+        for(int i=1;i&lt;n;i++){
+            if(a[i]!=a[0]){
+                cout&lt;&lt;"Draw\\n";
+                return;
+            }
+        }
+        cout&lt;&lt;"C\\n";
+        return;
+    }
+    i64 sum=0;
+    for(int i=0;i&lt;n;i++){
+        sum+=a[i];
+    }
+    if(sum%n!=0){
+        cout&lt;&lt;"Draw\\n";
+        return;
+    }
+    i64 avg=sum/n;
+    i64 yu=avg%k;
+    for(int i=0;i&lt;n;i++){
+        if(a[i]%k!=yu){
+            cout&lt;&lt;"Draw\\n";
+            return;
+        }
+    }
+    i64 cnt=0;
+    for(int i=0;i&lt;n;i++){
+        if(a[i]&gt;avg){
+            cnt+=(a[i]-avg)/k;
+        }
+    }
+    if(cnt%2==1){
+        cout&lt;&lt;"P\\n";
+    }
+    else{
+        cout&lt;&lt;"C\\n";
+    }
+}
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin&gt;&gt;t;
+    while(t--){
+        solve();
+    }
+    return 0;
+}</code></pre>
+
+      <p>这里还多考虑了两种情况，一种是k为零时，还有一种时平均数不能被整除</p>
+
+      <h2>E. 完全三叉树</h2>
+
+      <p class="label">题目背景</p>
+
+      <p>警院学子ycw闲着没事干，科研出了一种全新的数据结构：<strong>完全三叉树（full/proper trinary tree）</strong>，即每个结点的子结点数量均为 0 或者 3 的三叉树，并试图证明它有实际的应用价值。</p>
+
+      <p class="label">题目描述</p>
+
+      <p>输入一串完全三叉树，输出其后序遍历（即<strong>按左、中、右、根的顺序遍历</strong>）。</p>
+
+      <p class="label">输入格式</p>
+
+      <p>第一行为描述完全三叉树中，子结点数量为 3 的结点个数 n。(1 ≤ n ≤ 100000) 后面 n 行，第 i 行中第一个数字 xi,0 为节点编号，后三个数字 xi,1,xi,2,xi,3 分别为其左、中、右儿子编号。保证 1≤xi,j≤3×n+1 。</p>
+
+      <p class="label">输出格式</p>
+
+      <p>三叉树的后序遍历。</p>
+
+      <p class="label">输入输出样例</p>
+
+      <p class="io-label">输入 #1</p>
+
+      <pre class="sample">1
+1 2 3 4</pre>
+
+      <p class="io-label">输出 #1</p>
+
+      <pre class="sample">2 3 4 1</pre>
+
+      <p class="io-label">输入 #2</p>
+
+      <pre class="sample">4
+2 5 6 7
+4 8 9 10
+1 2 3 4
+7 11 12 13</pre>
+
+      <p class="io-label">输出 #2</p>
+
+      <pre class="sample">5 6 11 12 13 7 2 3 8 9 10 4 1</pre>
+
+      <p class="label">说明/提示</p>
+
+      <p><strong>数据规模</strong></p>
+
+      <ul>
+        <li>对于 30% 的数据，1≤n≤1000；</li>
+        <li>对于 50% 的数据，1≤n≤10000；</li>
+        <li>对于 100% 的数据，1≤n≤100000；</li>
+        <li>数据不保证第一行读入的节点必为根节点，亦不保证根节点为 1 。</li>
+      </ul>
+
+      <h3>E. 题解</h3>
+
+      <p>这个题目比较版，如果学过二叉树，应该就能写出来了，只是把两个节点改成三个节点，思路都是一样的，就是建立一个树结构，以及入度，入度为0则是根节点，找到根节点，直接dfs搜索就能出来了，代码如下：</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+using i64 =long long;
+const i64 N=100000;
+vector&lt;vector&lt;i64&gt;&gt; son(3*N+1,vector&lt;i64&gt;(3,0));
+vector&lt;i64&gt; indeg(3*N+1);
+void dfs(int u){
+    if (u==0){
+        return;
+    }
+    dfs(son[u][0]);
+    dfs(son[u][1]);
+    dfs(son[u][2]);
+    cout&lt;&lt;u&lt;&lt;" ";
+}
+int main(){
+    i64 n;
+    cin&gt;&gt;n;
+    for(int i=0;i&lt;n;i++){
+        int u,l,m,r;
+        cin&gt;&gt;u&gt;&gt;l&gt;&gt;m&gt;&gt;r;
+        son[u][0]=l;
+        son[u][1]=m;
+        son[u][2]=r;
+        indeg[l]++;
+        indeg[m]++;
+        indeg[r]++;
+    }
+    i64 root;
+    for(int i=1;i&lt;=3*n+1;i++){
+       if (indeg[i]==0){
+           root=i;
+           break;
+       } 
+    }
+    dfs(root);
+    return 0;   
+}</code></pre>
+
+      <h2>G. 小L的回文数组</h2>
+
+      <p class="label">题目描述</p>
+
+      <p>小L有一个长度为 n 的正整数数组 a，他希望将它变成一个回文数组。</p>
+
+      <p>如果一个数组从左往右读与从右往左读完全相同，即对于所有 1≤i≤n，都有 ai=an−i+1，那么它就是一个回文数组。</p>
+
+      <p>每次操作，小L可以选择一个大于 1 的整数 x，将数组中<strong>所有当前等于 x 的元素同时减去 1</strong>。无论修改了多少个元素，这都算作一次操作。</p>
+
+      <p>例如，对于数组 [3,2,3,4]，选择 x=3 后，数组变为 [2,2,2,4]；再选择 x=2 后，数组变为 [1,1,1,4]。</p>
+
+      <p>请你求出，将给定数组变成回文数组，最少需要多少次操作。</p>
+
+      <p class="label">输入格式</p>
+
+      <p>第一行包含一个整数 n，表示数组长度。</p>
+
+      <p>第二行包含 n 个整数 a1,a2,…,an，表示初始数组。</p>
+
+      <p class="label">输出格式</p>
+
+      <p>输出一个整数，表示最少操作次数。</p>
+
+      <p class="label">输入输出样例</p>
+
+      <p class="io-label">输入 #1</p>
+
+      <pre class="sample">4
+1 3 5 4</pre>
+
+      <p class="io-label">输出 #1</p>
+
+      <pre class="sample">4</pre>
+
+      <p class="io-label">输入 #2</p>
+
+      <pre class="sample">4
+1 10 12 3</pre>
+
+      <p class="io-label">输出 #2</p>
+
+      <pre class="sample">4</pre>
+
+      <p class="io-label">输入 #3</p>
+
+      <pre class="sample">5
+8 2 1000000000 2 8</pre>
+
+      <p class="io-label">输出 #3</p>
+
+      <pre class="sample">0</pre>
+
+      <p class="io-label">输入 #4</p>
+
+      <pre class="sample">2
+1 1000000000</pre>
+
+      <p class="io-label">输出 #4</p>
+
+      <pre class="sample">999999999</pre>
+
+      <p class="label">说明/提示</p>
+
+      <p><strong>样例 #1 解释</strong></p>
+
+      <p>可以依次选择 x=5,4,3,2，数组变化如下：</p>
+
+      <pre class="sample">[1,3,5,4]
+[1,3,4,4]
+[1,3,3,3]
+[1,2,2,2]
+[1,1,1,1]</pre>
+
+      <p>共进行了 4 次操作，最后得到回文数组。可以证明，无法通过少于 4 次操作达到目标。</p>
+
+      <p>注意，选择 x=4 时，数组中两个等于 4 的元素会同时变成 3。</p>
+
+      <p><strong>数据范围</strong></p>
+
+      <p>对于所有测试数据，1≤n≤2×105，1≤ai≤109。</p>
+
+      <h3>G. 题解</h3>
+
+      <p>这个题目有点眼熟，跟cf的一场div4有点像，思路基本差不多，都是合并区间，如果相邻区间有重合就可以进行合并，代码如下</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+using ll = long long;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;ll&gt; a(n);
+    for(int i = 0; i &lt; n; i++){
+        cin &gt;&gt; a[i];
+    }
+    vector&lt;pair&lt;ll,ll&gt;&gt; seg;
+    for(int i = 0; i &lt; n / 2; i++){
+        ll x = a[i];
+        ll y = a[n - 1 - i];
+        if(x != y){
+            ll l = min(x, y) + 1;
+            ll r = max(x, y);
+            seg.push_back({l, r});
+        }
+    }
+    if(seg.empty()){
+        cout &lt;&lt; 0 &lt;&lt; '\\n';
+        return 0;
+    }
+    sort(seg.begin(), seg.end());
+    ll ans = 0;
+    ll L = seg[0].first;
+    ll R = seg[0].second;
+    for(int i = 1; i &lt; seg.size(); i++){
+        ll l = seg[i].first;
+        ll r = seg[i].second;
+        if(l &lt;= R + 1){
+            R = max(R, r);
+        }
+        else{
+            ans += R - L + 1;
+            L = l;
+            R = r;
+        }
+    }
+    ans += R - L + 1;
+    cout &lt;&lt; ans &lt;&lt; '\\n';
+    return 0;
+}</code></pre>
+    `
   }
 
 ];

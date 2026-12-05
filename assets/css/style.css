@@ -962,6 +962,47 @@ body[data-page="home"] .site-header:not(.is-scrolled) .nav-icon:hover {
   line-height: 1.6;
   word-break: break-all;
 }
+/* 题面区块小标题（题目描述 / 输入格式 / 说明提示 …） */
+.prose .label {
+  margin: 28px 0 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.prose .label::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 0.86em;
+  margin-right: 9px;
+  border-radius: 2px;
+  background: var(--primary);
+  vertical-align: -0.05em;
+}
+/* 输入 / 输出样例标题 */
+.prose .io-label {
+  margin: 16px 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+/* 样例数据块：浅色，和代码块区分开 */
+.prose pre.sample {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.7;
+  white-space: pre;
+}
+/* MathML 公式 */
+.prose math { font-size: 1.04em; }
+.prose math[display="block"] { display: block; margin: 16px 0; }
 .prose h2 {
   margin: 42px 0 14px;
   font-family: var(--font-display);
