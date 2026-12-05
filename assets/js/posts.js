@@ -407,6 +407,365 @@ int main(){
       <h2>小结</h2>
       <p>A 是签到模拟，B 考的是异或与构造的观察，C 则是把状态并入搜索维度后的三维 BFS。先把白天的状态当作起点，每次行动前状态取反，剩下的就是标准最短路径。</p>
     `
+  },
+
+  {
+    slug: "moectf-web-writeup",
+    title: "MoeCTF Web 全解",
+    date: "2026-12-05",
+    category: "CTF 题解",
+    tags: ["MoeCTF", "CTF", "Web", "题解", "Flask", "AES", "WebSocket", "Python"],
+    excerpt: "MoeCTF Web 方向五道题的完整记录：静态源码里的 flag、Flask session 弱密钥伪造、前端 AES-GCM 密文爆破，以及用 HTTP pipelining 一次性打满聊天室",
+    content: `
+      <p class="lead">MoeCTF 的 Web 方向五道题，从最朴素的「右键查看源码」到 Flask session 伪造、前端加密数据爆破，再到用 HTTP pipelining 把聊天室一次打满。下面按题目顺序记录每道题的思路和踩过的坑。</p>
+
+      <h2>查分系统</h2>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-01.png" width="2307" height="1125" loading="lazy" alt="查分系统题目页面">
+      </figure>
+
+      <p>既然说是静态网站 那信息就全在html里了 直接f12看源码 搜索flag</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-02.png" width="1623" height="618" loading="lazy" alt="F12 查看页面源码，注释里就是 flag">
+      </figure>
+
+      <p>然后就找到了flag</p>
+
+      <p class="flag">moectf{y0u_c@n_reAd_th3_h+nn1}</p>
+
+      <h2>入门指北</h2>
+
+      <p>跟查分系统是同样的题目 不多说</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-03.png" width="1540" height="679" loading="lazy" alt="入门指北题目页面">
+      </figure>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-04.png" width="1669" height="582" loading="lazy" alt="源码里直接搜到 flag">
+      </figure>
+
+      <p>flag是</p>
+
+      <p class="flag">moectf{W3Lc0me_t0_th3_W0rLd_0f_w3BseCur1ty!!}</p>
+
+      <h2>MoeCatchTheFrogs</h2>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-05.png" width="1012" height="372" loading="lazy" alt="MoeCatchTheFrogs 页面：要抓九只青蛙">
+      </figure>
+
+      <p>这一题因为是要抓到九个青蛙 所以就应该找到怎么直接让浏览器认为我抓到了九个青蛙的方法 先抓个包看看</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-06.png" width="1192" height="588" loading="lazy" alt="抓包看到 frog_session 这个 cookie">
+      </figure>
+
+      <p>这里发现有一个cookie名为frog_session的字段 因为flask时基于cookie的session 所以就认为与flask相关 那么就先用flask-unsign这个工具把这个序列化的签名破解一下 因为我已经做出来了 所以这里直接就是九个</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-07.png" width="1099" height="438" loading="lazy" alt="flask-unsign 解出 session 里的青蛙状态">
+      </figure>
+
+      <p>然后就要破解密钥 因为肯定要能做出来 所以这里大概率是一个弱密钥 用rockyou破解一下 破解出来后就可以进行相关伪造 最后把浏览器的cookie改一下就好了</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-08.png" width="1089" height="181" loading="lazy" alt="用 rockyou 字典爆破 session 密钥">
+      </figure>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-09.png" width="1252" height="379" loading="lazy" alt="伪造 cookie 后拿到 flag">
+      </figure>
+
+      <p>最后的flag是</p>
+
+      <p class="flag">moectf{F1@sk_c00k1es_w1+h_w3ak_k3y_1s_vu1n3r@bl3}</p>
+
+      <h2>查分系统_revenge</h2>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-10.png" width="979" height="342" loading="lazy" alt="查分系统 revenge：数据全部加密">
+      </figure>
+
+      <p>跟之前的不同的是 这个查分系统的数据全部经过加密 不过加密方式都写在了前端 通过这个看看能不能找到什么</p>
+
+      <pre><code class="language-javascript">function b64ToBytes(s) {
+    const bin = atob(s);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i &lt; bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+}
+
+function esc(s) {
+    return String(s)
+        .replaceAll("&amp;", "&amp;amp;")
+        .replaceAll("&lt;", "&amp;lt;")
+        .replaceAll("&gt;", "&amp;gt;")
+        .replaceAll('"', "&amp;quot;")
+        .replaceAll("'", "&amp;#39;");
+}
+
+async function makeKey(password) {
+    const raw = new TextEncoder().encode(password);
+    const hash = await crypto.subtle.digest("SHA-256", raw);
+    return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["decrypt"]);
+}
+
+async function tryDecrypt(record, sid) {
+    const key = await makeKey(sid);
+    const iv = b64ToBytes(commonIv);
+    const data = b64ToBytes(record["数据"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+    const student = JSON.parse(new TextDecoder().decode(plain));
+    if (String(student["学号"]) !== sid) throw new Error("mismatch");
+    return student;
+}
+
+function showErr(msg) {
+    const errDom = document.getElementById("error_tip");
+    const resDom = document.getElementById("result_box");
+    errDom.innerText = msg;
+    errDom.style.display = "block";
+    resDom.style.display = "none";
+}
+
+function showResult(student) {
+    const errDom = document.getElementById("error_tip");
+    const resDom = document.getElementById("result_box");
+    let showHtml = "";
+    Object.entries(student).forEach(([fieldName, val]) =&gt; {
+        showHtml += \`&lt;div&gt;\${esc(fieldName)}：\${esc(val)}&lt;/div&gt;\`;
+    });
+    errDom.style.display = "none";
+    resDom.innerHTML = showHtml;
+    resDom.style.display = "block";
+}
+
+async function searchScore() {
+    const sidDom = document.getElementById("input_sid");
+    const btnDom = document.getElementById("btn_search");
+    const sid = sidDom.value.trim();
+
+    if (!/^\\d{8}$/.test(sid)) {
+        showErr("请输入 8 位数字学号！");
+        return;
+    }
+
+    btnDom.disabled = true;
+    try {
+        for (const record of encryptedStudentData) {
+            try {
+                const student = await tryDecrypt(record, sid);
+                showResult(student);
+                return;
+            } catch (e) {}
+        }
+        showErr("学号错误");
+    } finally {
+        btnDom.disabled = false;
+    }
+}
+
+document.getElementById("input_sid").addEventListener("keydown", e =&gt; {
+    if (e.key === "Enter") searchScore();
+});</code></pre>
+
+      <p>因为他说这个系统是前一个改的 所以我们试一下之前的学号能得出来什么 发现除之前藏flag的学号不可以查询 其他的都可以正常查询（取前八位）那么大概率flag就在这里面 这道题有点密码学的味道 不太擅长 就让ai写了个解密脚本</p>
+
+      <pre><code class="language-python">import re
+import base64
+import hashlib
+from Crypto.Cipher import AES
+
+# ==========================
+# 1. 读取 HTML 文件
+# ==========================
+
+with open("system_rev.html", "r", encoding="utf-8") as f:
+    html = f.read()
+
+# 提取公共 IV
+common_iv = re.search(
+    r'const commonIv = "([^"]+)"',
+    html
+).group(1)
+
+iv = base64.b64decode(common_iv)
+
+# 提取所有密文
+records = re.findall(
+    r'"数据":\\s*"([^"]+)"',
+    html
+)
+
+print("记录数量：", len(records))
+
+# ==========================
+# 2. 获取第47条密文
+# ==========================
+
+record_no = 47
+
+data = base64.b64decode(records[record_no - 1])
+
+# ==========================
+# 3. 构造已知明文
+# ==========================
+
+known = f'{{"序号":{record_no},"学号":"'.encode("utf-8")[:16]
+
+print("已知明文：", known)
+
+# ==========================
+# 4. 爆破学号
+# ==========================
+
+found_sid = None
+found_key = None
+
+for n in range(25000000, 26000000):
+
+    sid = str(n)
+
+    # SHA-256 生成 AES 密钥
+    key = hashlib.sha256(
+        sid.encode("utf-8")
+    ).digest()
+
+    # 创建 AES-GCM 解密器
+    cipher = AES.new(
+        key,
+        AES.MODE_GCM,
+        nonce=iv
+    )
+
+    # 解密前16字节
+    head = cipher.decrypt(data[:16])
+
+    # 判断是否匹配已知明文
+    if head == known:
+        found_sid = sid
+        found_key = key
+        print("找到学号：", sid)
+        break
+
+# ==========================
+# 5. 完整解密
+# ==========================
+
+if found_sid is None:
+    print("没有找到匹配的学号")
+    exit()
+
+ciphertext = data[:-16]
+tag = data[-16:]
+
+cipher = AES.new(
+    found_key,
+    AES.MODE_GCM,
+    nonce=iv
+)
+
+plain = cipher.decrypt_and_verify(ciphertext, tag)
+
+print("\\n解密后的完整数据：")
+
+print(plain.decode("utf-8"))</code></pre>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-11.png" width="1093" height="211" loading="lazy" alt="爆破脚本跑出的明文与 flag">
+      </figure>
+
+      <p>然后就跑出来了 flag是</p>
+
+      <p class="flag">moectf{y0u_c@n_reAd_th3_htmI_Annmnd_Buwuuurp_1IllIIlIIl11llII}</p>
+
+      <h2>当零来敲门</h2>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-12.png" width="969" height="319" loading="lazy" alt="当零来敲门题目页面">
+      </figure>
+
+      <p>因为这个题目要从1报到500 但是会每隔十秒清零 所以要想办法把1到500一次性发出去</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-13.png" width="1207" height="765" loading="lazy" alt="抓包看到 http 与 ws 两种通信">
+      </figure>
+
+      <p>抓到了一个ws和127.0.0.1 一个是http 一个是websocket 两种通信方式</p>
+
+      <p>说明这个聊天室是基于websocket协议通信的</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-14.png" width="1282" height="472" loading="lazy" alt="WebSocket 帧里的报文结构">
+      </figure>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-15.png" width="1245" height="472" loading="lazy" alt="继续看 current 字段的自增逻辑">
+      </figure>
+
+      <p>这里就是要一次性把current发到500</p>
+
+      <p>那么就用finalshell连接这个本地服务器 使用python脚本来完成 注意 因为要一次性发送 所以要用到pipelining</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/moectf/moectf-16.png" width="1057" height="630" loading="lazy" alt="FinalShell 连上本地服务器跑脚本">
+      </figure>
+
+      <pre><code class="language-python">f=open("solve.py","w")
+f.write("""
+import socket
+import json
+import time
+HOST = "127.0.0.1"
+PORT = 8080   
+def make_request(num):
+    body = json.dumps({
+        "user": "测试",
+        "msg": num
+    }, ensure_ascii=False)
+    req = (
+        "POST /chat HTTP/1.1\\\\r\\\\n"
+        "Host: 127.0.0.1:8080\\\\r\\\\n"
+        "Content-Type: application/json\\\\r\\\\n"
+        f"Content-Length: {len(body.encode())}\\\\r\\\\n"
+        "Connection: keep-alive\\\\r\\\\n"
+        "\\\\r\\\\n"
+        f"{body}"
+    )
+    return req
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+s.connect((HOST, PORT))
+payload = ""
+for i in range(1, 501):
+    payload += make_request(i)
+print("发送500个请求")
+s.sendall(payload.encode())
+# 等待服务器处理
+time.sleep(3)
+# 持续读取响应
+s.settimeout(2)
+while True:
+    try:
+        data = s.recv(4096)
+        if not data:
+            break
+        print(data.decode(errors="ignore"))
+    except:
+        break
+s.close()
+
+print("结束")
+""")
+f.close()
+exec(open("solve.py").read())</code></pre>
+
+      <p>然后回到页面 就能得到flag了 flag是</p>
+
+      <p class="flag">moectf{pYtHoN_l@Ngu@GE-1s-5O_5Imp13_TH@t_w3_Can_m@ke_sOMe-small-and-practical-tools0}</p>
+    `
   }
 
 ];
