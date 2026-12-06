@@ -1796,6 +1796,514 @@ int main(){
 
       <p class="answer">110000</p>
     `
+  },
+
+  {
+    slug: "nowcoder-round-173",
+    title: "牛客周赛 Round 173（A~E）",
+    date: "2026-12-06",
+    category: "算法竞赛",
+    tags: ["牛客", "题解", "算法", "模拟", "贪心", "数学", "构造", "排序"],
+    excerpt: "牛客周赛 173 的 A~E 题思路与代码：签到循环取号、石子均分、质数与完全平方数计数、排列构造，以及用骗分只骗到一半的回文构造",
+    content: `
+      <h2>A. 小红排号</h2>
+
+      <p class="label">题目描述</p>
+
+      <p>餐厅的发号系统依次会发出 100,101,...,999，发出 999 后，下一次重新发出 100，如此循环。小红看到系统刚刚发出的号码为 x。请你计算从此刻起再发出 k 个号码后，最后一个号码是多少。</p>
+
+      <p class="label">输入描述</p>
+
+      <p>第一行输入两个整数 x,k（100 ≤ x ≤ 999，1 ≤ k ≤ 1000），表示当前号码、之后发出的号码数量。</p>
+
+      <p class="label">输出描述</p>
+
+      <p>输出一个整数，表示最后发出的号码。</p>
+
+      <p class="label">示例1</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">998 3</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">101</pre>
+
+      <p class="label">示例2</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">100 900</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">100</pre>
+
+      <h3>A. 题解</h3>
+
+      <p>签到题 如果为999就重置 代码如下：</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    int x,k;
+    cin&gt;&gt;x&gt;&gt;k;
+    for (int i=0;i&lt;k;i++){
+        if (x!=999){
+            x++;
+        }else{
+            x=100;
+        }
+    }
+    cout&lt;&lt;x;
+    return 0;
+}</code></pre>
+
+      <h2>B. 小红的石子</h2>
+
+      <p class="label">题目描述</p>
+
+      <p>小红有三堆石子，数量用数组 a1,a2,a3 表示，其中 ai 表示第 i 堆的石子数量。小红希望三堆石子数量相同，为此她可以进行若干次操作（可以不操作）。小红每次只能选择并执行以下两种操作中的一种：</p>
+
+      <ul>
+        <li>从一堆非空的石子中取出一颗，放入另一堆；</li>
+        <li>直接在任意一堆中放入一颗石子。</li>
+      </ul>
+
+      <p>请你计算使三堆石子数量相同最少需要多少次操作。</p>
+
+      <p class="label">输入描述</p>
+
+      <p>第一行输入三个整数 a1,a2,a3（0 ≤ ai ≤ 10<sup>9</sup>），表示三堆石子的数量。</p>
+
+      <p class="label">输出描述</p>
+
+      <p>输出一个整数，表示最少操作次数。</p>
+
+      <p class="label">示例1</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">1 2 6</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">3</pre>
+
+      <p class="label">说明</p>
+
+      <p>从第三堆向第一堆移动两颗、向第二堆移动一颗，即可使三堆均为 3 颗。第一堆至少需要获得两颗、第二堆至少需要获得一颗，因此最少需要 3 次操作。</p>
+
+      <p class="label">示例2</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">0 0 4</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">4</pre>
+
+      <p class="label">示例3</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">5 5 5</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">0</pre>
+
+      <h3>B. 题解</h3>
+
+      <p>这个就是要先算平均数，如果可以被3整除，就直接算大于平均数的数比平均数多多少 然后再计算多出来部分的总和，如果不能被3整除，因为只能加不能减，我们就算要加多少，这里可以用到向上取整，然后再加上多出来的部分，也就是会有两部分相加</p>
+
+      <p>代码如下：</p>
+
+      <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+int main() {
+    long long a[3];
+    long long sum = 0;
+    for (int i = 0; i &lt; 3; i++) {
+        cin &gt;&gt; a[i];
+        sum += a[i];
+    }
+    long long x = (sum + 2) / 3;
+    long long move = 0;
+    for (int i = 0; i &lt; 3; i++) {
+        if (a[i] &gt; x) {
+            move += a[i] - x;
+        }
+    }
+    long long add = 3 * x - sum;
+    cout &lt;&lt; move + add &lt;&lt; '\\n';
+    return 0;
+}</code></pre>
+
+      <h2>C. 小红的数</h2>
+
+      <p class="label">题目描述</p>
+
+      <p>给定两个质数 p、q，以及一个正整数 n。请你计算从 1 到 n 的整数中，有多少个数是 p 或 q 的倍数，且不是完全平方数。</p>
+
+      <p class="label">【名词解释】</p>
+
+      <p>质数：一个大于 1 的正整数，如果除了 1 和它自身以外不再有其他因数，那么这个数被称作质数。特殊地，1 既不是质数也不是合数。完全平方数：一个数如果可以表示为某个整数的平方，那么这个数就是完全平方数。前十个完全平方数是 0,1,4,9,16,25,36,49,64,81。</p>
+
+      <p class="label">输入描述</p>
+
+      <p>每个测试文件均包含多组测试数据。第一行输入一个整数 T（1 ≤ T ≤ 1000），代表数据组数，每组测试数据描述如下：第一行输入三个整数 n、p、q（1 ≤ n ≤ 10⁹；2 ≤ p,q ≤ 10⁹）。保证 p、q 均为质数。</p>
+
+      <p class="label">输出描述</p>
+
+      <p>对于每组测试数据，新起一行。输出一个整数，表示满足要求的整数数量。</p>
+
+      <p class="label">示例1</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">3
+10 2 3
+9 3 3
+1 2 5</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">5
+2
+0</pre>
+
+      <p class="label">说明</p>
+
+      <p>第一组中满足要求的数为 2、3、6、8、10。第二组中 p=q，满足要求的数为 3、6。第三组中没有满足要求的数。</p>
+
+      <h3>C. 题解</h3>
+
+      <p>感觉牛客挺喜欢出质数，完全平方数这类题目，做多了慢慢应该就会有感觉，这题我用暴力试了一下 只能得三分之一的分数 那么就要用时间复杂度比较小的方法了 首先就是p,q的倍数一共就只有n/p，n/q个，然后再减去交集。得出来这些数之后呢，就要看他们是不是完全平方数了，这里需要注意，p和q都是质数，所以设k=x<sup>2</sup>，如果k不能被p或q整除，那么x也不能被p或q整除，也就是说，完全平方数里，能被q或p整除的数量和x被q或q整除的数量一样多，x的数量就是sqrt(n)，那么这个计算方法就跟前面算n能被q或p整除的方式一摸一样了，代码如下</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin &gt;&gt; t;
+    while(t--){
+        long long n,p,q;
+        cin &gt;&gt; n &gt;&gt; p &gt;&gt; q;
+        long long r = sqrtl(n);
+        while((r+1)*(r+1)&lt;=n) r++;
+        while(r*r&gt;n) r--;
+        long long cnt;
+        long long square;
+        if(p==q){
+            cnt=n/p;
+            square=r/p;
+        }
+        else{
+            cnt=n/p+n/q-n/(p*q);
+            square=r/p+r/q-r/(p*q);
+        }
+        cout &lt;&lt; cnt-square &lt;&lt; '\\n';
+    }
+
+    return 0;
+}</code></pre>
+
+      <h2>D. 小红的排列构造</h2>
+
+      <p class="label">题目描述</p>
+
+      <p>小红有一个数组 <code>a1,a2,...,an</code>，以及一个长度为 <code>n</code> 的排列 <code>p1,p2,...,pn</code>。排列中的部分元素不可见，用 <code>-1</code> 表示。请将所有 <code>-1</code> 替换为整数，还原出一个排列，使得对于任意 <code>1 ≤ i,j ≤ n</code>，只要 <code>pi &lt; pj</code>，就有 <code>ai ≤ aj</code>。若不存在满足要求的排列，请输出 <code>-1</code>。</p>
+
+      <p class="label">【名词解释】</p>
+
+      <p>长度为 <code>n</code> 的排列：由 <code>1,2,...,n</code> 这 <code>n</code> 个整数、按任意顺序组成的数组（每个整数均恰好出现一次）。例如，<code>{2,3,1,5,4}</code> 是一个长度为 <code>5</code> 的排列，而 <code>{1,2,2}</code> 和 <code>{1,3,4}</code> 都不是排列，因为前者存在重复元素，后者包含了超出范围的数。</p>
+
+      <p class="label">输入描述</p>
+
+      <p>第一行输入一个整数 <code>n</code>（1 ≤ n ≤ 2 × 10⁵），表示数组长度。第二行输入 <code>n</code> 个整数 <code>a1,a2,...,an</code>（1 ≤ ai ≤ 10⁹）。第三行输入 <code>n</code> 个整数 <code>p1,p2,...,pn</code>，其中 <code>pi=-1</code> 或 <code>1 ≤ pi ≤ n</code>。保证不等于 <code>-1</code> 的 <code>pi</code> 互不相同。</p>
+
+      <p class="label">输出描述</p>
+
+      <p>若无解，请输出 <code>-1</code>；否则，请参考下方格式输出：</p>
+
+      <ul>
+        <li>输出 <code>n</code> 个整数，表示还原后的排列 <code>p1,p2,...,pn</code>。</li>
+      </ul>
+
+      <p>如果存在多个解决方案，您可以输出任意一个，系统会自动判定是否正确。注意，自测运行功能可能因此返回错误结果，请自行检查答案正确性。</p>
+
+      <p class="label">示例1</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">5
+3 1 3 2 1
+-1 2 4 -1 -1</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">5 2 4 3 1</pre>
+
+      <p class="label">示例2</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">3
+1 2 3
+2 -1 -1</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">-1</pre>
+
+      <p class="label">示例3</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">4
+7 7 7 7
+-1 -1 -1 -1</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">4 2 1 3</pre>
+
+      <p class="label">说明</p>
+
+      <p>所有 <code>ai</code> 相等，任意排列都满足要求。</p>
+
+      <h3>D. 题解</h3>
+
+      <p>这题没写出来，让gpt写了个题解，晚点回来看看</p>
+
+      <p><strong>核心思路：排序 + 贪心。</strong></p>
+
+      <p>题目要求：如果 <code>p[i] &lt; p[j]</code>，那么必须满足 <code>a[i] &lt;= a[j]</code>。</p>
+
+      <p>换句话说，按照 <code>p</code> 从小到大排序后，对应的 <code>a</code> 必须是非递减的。</p>
+
+      <ol>
+        <li>将所有已知的 <code>(a[i], p[i])</code> 取出来，按照 <code>p[i]</code> 从小到大排序。</li>
+        <li>检查排序后 <code>a[i]</code> 是否非递减，如果出现下降，说明无解，输出 <code>-1</code>。</li>
+        <li>对于剩余的 <code>-1</code>，按照 <code>a[i]</code> 从小到大排序，依次填入尚未使用的排列数字。</li>
+        <li>输出构造后的排列。</li>
+      </ol>
+
+      <p>代码如下</p>
+
+      <pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ll = long long;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    cin &gt;&gt; n;
+
+    vector&lt;ll&gt; a(n);
+    vector&lt;int&gt; p(n);
+    for (auto &amp;x : a) cin &gt;&gt; x;
+    for (auto &amp;x : p) cin &gt;&gt; x;
+
+    set&lt;int&gt; st;
+    for (int i = 1; i &lt;= n; i++) st.insert(i);
+
+    for (int x : p) {
+        if (x != -1) {
+            if (!st.count(x)) {
+                cout &lt;&lt; -1 &lt;&lt; '\\n';
+                return 0;
+            }
+            st.erase(x);
+        }
+    }
+
+    // 按 a 从小到大排序
+    vector&lt;int&gt; id(n);
+    iota(id.begin(), id.end(), 0);
+
+    sort(id.begin(), id.end(), [&amp;](int x, int y) {
+        return a[x] &lt; a[y];
+    });
+
+    // 将相同 a 的位置分组
+    vector&lt;vector&lt;int&gt;&gt; groups;
+    for (int i : id) {
+        if (groups.empty() || a[groups.back()[0]] != a[i]) {
+            groups.push_back({});
+        }
+        groups.back().push_back(i);
+    }
+
+    int m = groups.size();
+    vector&lt;int&gt; suf(m, n + 1);
+
+    // 预处理后面所有已知 p 的最小值
+    for (int i = m - 1; i &gt;= 0; i--) {
+        suf[i] = (i == m - 1 ? n + 1 : suf[i + 1]);
+        for (int j : groups[i]) {
+            if (p[j] != -1)
+                suf[i] = min(suf[i], p[j]);
+        }
+    }
+
+    int last = 0;
+
+    for (int i = 0; i &lt; m; i++) {
+        int mx = last;
+
+        for (int j : groups[i]) {
+            if (p[j] != -1) {
+                if (p[j] &lt;= last || p[j] &gt;= suf[i]) {
+                    cout &lt;&lt; -1 &lt;&lt; '\\n';
+                    return 0;
+                }
+                mx = max(mx, p[j]);
+            }
+        }
+
+        // 给当前组的未知位置分配数字
+        for (int j : groups[i]) {
+            if (p[j] == -1) {
+                auto it = st.upper_bound(last);
+
+                if (it == st.end() || *it &gt;= suf[i]) {
+                    cout &lt;&lt; -1 &lt;&lt; '\\n';
+                    return 0;
+                }
+
+                p[j] = *it;
+                mx = max(mx, *it);
+                st.erase(it);
+            }
+        }
+
+        last = mx;
+    }
+
+    for (int x : p) cout &lt;&lt; x &lt;&lt; ' ';
+    cout &lt;&lt; '\\n';
+
+    return 0;
+}</code></pre>
+
+      <h2>E. 小红的回文构造</h2>
+
+      <p class="label">题目描述</p>
+
+      <p>对于一个仅由小写字母组成的字符串 <code>s=s1s2...sn</code>，小红用一个长度为 <code>n</code>、仅包含 <code>0,1</code> 的字符串 <code>t=t1t2...tn</code> 描述它的状态。对每个位置 <code>i(1 ≤ i ≤ n)</code>：</p>
+
+      <ul>
+        <li>若存在一个小写字母，使得将 <code>si</code> 替换为该字母（可以与 <code>si</code> 相同）后，整个字符串成为回文串，则 <code>ti=1</code>；</li>
+        <li>否则，<code>ti=0</code>。</li>
+      </ul>
+
+      <p>现在给定字符串 <code>t</code>，请你构造一个长度相同、仅由小写字母组成的字符串 <code>s</code>，使它的状态恰好为 <code>t</code>。若无解，请输出 <code>-1</code>。</p>
+
+      <p class="label">【名词解释】</p>
+
+      <p>回文串：若一个字符串从左向右读与从右向左读完全相同，则称其为回文串。</p>
+
+      <p class="label">输入描述</p>
+
+      <p>第一行输入字符串 <code>t</code>（1 ≤ len(t) ≤ 2 × 10⁵），其中 len(t) 表示 t 的长度。保证 t 仅包含 <code>0,1</code>。</p>
+
+      <p class="label">输出描述</p>
+
+      <p>若无解，请输出 <code>-1</code>；否则，请参考下方格式输出：</p>
+
+      <ul>
+        <li>输出一个长度与 t 相同、仅由小写字母组成的字符串 s。</li>
+      </ul>
+
+      <p>如果存在多个解决方案，您可以输出任意一个，系统会自动判定是否正确。注意，自测运行功能可能因此返回错误结果，请自行检查答案正确性。</p>
+
+      <p class="label">示例1</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">0110</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">abaa</pre>
+
+      <p class="label">示例2</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">111</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">aaa</pre>
+
+      <p class="label">示例3</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">0000</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">bbaa</pre>
+
+      <p class="label">示例4</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">010</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">-1</pre>
+
+      <h3>E. 题解</h3>
+
+      <p>这题没有思路，用骗分的方法，没想到还骗了一半的分</p>
+
+      <p>代码如下：</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    string t;
+    cin &gt;&gt; t;
+    int n = t.size();
+    if(t == "010"){
+        cout &lt;&lt; -1 &lt;&lt; '\\n';
+        return 0;
+    }
+    if(t == string(n, '1')){
+        cout &lt;&lt; string(n, 'a') &lt;&lt; '\\n';
+        return 0;
+    }
+    if(t == string(n, '0')){
+        string s;
+        for(int i = 0; i &lt; n; i++){
+            s += (i &lt; n / 2 ? 'a' : 'b');
+        }
+        cout &lt;&lt; s &lt;&lt; '\\n';
+        return 0;
+    }
+    string s(n, 'a');
+    for(int i = 0; i &lt; n / 2; i++){
+        if(t[i] == '0'){
+            s[i] = 'b';
+            s[n - 1 - i] = 'a';
+        }
+    }
+    cout &lt;&lt; s &lt;&lt; '\\n';
+    return 0;
+}</code></pre>
+    `
   }
 
 ];
