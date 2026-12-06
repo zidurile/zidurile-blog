@@ -1601,6 +1601,201 @@ int main(){
     return 0;
 }</code></pre>
     `
+  },
+
+  {
+    slug: "meiya-chunmiao-forensics-wp",
+    title: "美亚春苗电子取证题解（检材一、检材二）",
+    date: "2026-12-06",
+    category: "电子取证",
+    tags: ["美亚", "电子取证", "取证", "WP", "火眼", "手机取证"],
+    excerpt: "第一次写取证 wp：Windows 镜像 13 题加上安卓手机 7 题，记录每道题的检材位置、所用工具和答案",
+    content: `
+      <p class="lead">第一次写取证wp 就挑最简单的开始 正好最近发现了一个很基础的检材 就写一下看看了</p>
+
+      <p>检材下载链接：<a href="https://pan.baidu.com/s/1brfEL4jsVXNtfLodmO98Pw?pwd=s2yb" target="_blank" rel="noopener">https://pan.baidu.com/s/1brfEL4jsVXNtfLodmO98Pw?pwd=s2yb</a></p>
+
+      <h2>检材一</h2>
+
+      <p class="q"><span class="q__n">1</span>对检材1分析，其操作系统版本是？</p>
+
+      <ul class="opts">
+        <li><span class="opt">A</span>win7家庭版</li>
+        <li><span class="opt">B</span>win10 家庭版</li>
+        <li><span class="opt">C</span>win7专业版</li>
+        <li><span class="opt">D</span>win10 教育版</li>
+      </ul>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-01.png" width="1968" height="1020" loading="lazy" alt="取证分析截图 1">
+      </figure>
+
+      <p class="answer">选D</p>
+
+      <p class="q"><span class="q__n">2</span>对检材1分析，操作系统登录用户名是？【答案格式：abc】</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-02.png" width="1977" height="1042" loading="lazy" alt="取证分析截图 2">
+      </figure>
+
+      <p class="answer">admin</p>
+
+      <p>只有admin有登录记录 那就是admin</p>
+
+      <p class="q"><span class="q__n">3</span>对检材1分析，其电脑网卡MAC地址是？【答案格式：AA-AA-AA-AA-AA-AA】</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-03.png" width="2086" height="1168" loading="lazy" alt="取证分析截图 3">
+      </figure>
+
+      <p class="answer">00-0C-29-A9-4A-78</p>
+
+      <p class="q"><span class="q__n">4</span>对检材1分析，其电脑最后一次关机时间是？【答案格式:2000-01-01 10:10:10】</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-04.png" width="1981" height="1135" loading="lazy" alt="取证分析截图 4">
+      </figure>
+
+      <p class="answer">2021-07-23 16:38:50</p>
+
+      <p class="q"><span class="q__n">5</span>对检材1分析，其电脑有多少个开机自启动程序？【答案格式:6】</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-05.png" width="2074" height="1161" loading="lazy" alt="取证分析截图 5">
+      </figure>
+
+      <p class="answer">6</p>
+
+      <p>火眼分析出来是六个 但是答案是五个 不知道为什么</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-06.png" width="1869" height="1450" loading="lazy" alt="取证分析截图 6">
+      </figure>
+
+      <p>知道为什么了 美亚取证大师是五个 这是美亚出的题</p>
+
+      <p class="q"><span class="q__n">6</span>对检材1分析，其电脑中有多少条百度搜索记录？【答案格式:6】</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-07.png" width="2112" height="1152" loading="lazy" alt="取证分析截图 7">
+      </figure>
+
+      <p>只有火狐有百度搜索记录 ie浏览器没有 然后过滤百度搜索就得出答案是20</p>
+
+      <p class="q"><span class="q__n">7</span>对检材1分析，其微信加入过多少个群组？【答案格式:6】</p>
+
+      <p>用取证大师的内存解密功能解密微信（火眼没有内存解密）</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-08.png" width="641" height="286" loading="lazy" alt="取证分析截图 8">
+      </figure>
+
+      <p class="q"><span class="q__n">8</span>对检材1分析，其电脑输入法在2021-07-23 14:52:23时输入过什么关键词？【答案格式:哈哈】</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-09.png" width="1878" height="1302" loading="lazy" alt="取证分析截图 9">
+      </figure>
+
+      <p class="answer">汽油</p>
+
+      <p class="q"><span class="q__n">9</span>对检材1分析，其中压缩包密码是？【答案格式:Abc123456】</p>
+
+      <p>不知道是指的哪个压缩包 看了一下别人的wp 说是压缩包.7z这个文件 但是不知道为什么检材里没有这个文件，看了一下应该是用passwarekit来爆破一下</p>
+
+      <p class="answer">123456</p>
+
+      <p class="q"><span class="q__n">10</span>对检材1分析，找到其中作案计划，并列举计划文件MD5值后六位？【答案格式:abc123】</p>
+
+      <p>这个也是在那个压缩包里 但是也是没有找到的原因 所以没写</p>
+
+      <p class="answer">dfe167</p>
+
+      <p class="q"><span class="q__n">11</span>对检材1分析，其电脑中使用的邮箱地址是多少？【答案格式:abc@126.com】</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-10.png" width="2076" height="1131" loading="lazy" alt="取证分析截图 10">
+      </figure>
+
+      <p class="answer">zhang_123@126.com</p>
+
+      <p class="q"><span class="q__n">12</span>对检材1分析，其机主可能潜逃的城市是？【答案格式:厦门】</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-11.png" width="2077" height="1129" loading="lazy" alt="取证分析截图 11">
+      </figure>
+
+      <p>看了一下浏览器的历史记录 全都是关于去三亚的 所以可能是三亚</p>
+
+      <p class="q"><span class="q__n">13</span>对检材1分析，其机主可能要去投奔的人是？【答案格式:老王】</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-12.png" width="1336" height="524" loading="lazy" alt="取证分析截图 12">
+      </figure>
+
+      <p class="answer">黄姐</p>
+
+      <h2>检材二</h2>
+
+      <p class="q"><span class="q__n">1</span>通过对检材2分析，得知该手机品牌是？</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-13.png" width="2077" height="1159" loading="lazy" alt="取证分析截图 13">
+      </figure>
+
+      <p class="answer">coolpad</p>
+
+      <p class="q"><span class="q__n">2</span>通过对检材2分析，得知“李”推荐的记账软件名称为？（答案格式：名称）</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-14.png" width="2088" height="1117" loading="lazy" alt="取证分析截图 14">
+      </figure>
+
+      <p class="q"><span class="q__n">3</span>接上题，该记账应用的数据包名是？（答案格式:www.baidu.com）</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-15.png" width="2035" height="1117" loading="lazy" alt="取证分析截图 15">
+      </figure>
+
+      <p class="answer">com.mymoney</p>
+
+      <p class="q"><span class="q__n">4</span>通过对检材2分析，嫌疑人用过bestcrypt加密容器，其密码值是？（答案格式：123@abc）</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-16.png" width="2098" height="1150" loading="lazy" alt="取证分析截图 16">
+      </figure>
+
+      <p>在便签里面翻到了</p>
+
+      <p class="answer">new123@wang</p>
+
+      <p class="q"><span class="q__n">5</span>通过对检材2分析，嫌疑人曾使用手机连接过WIFI，名为ChinaNet-iuVW，其密码是？（答案格式：abc123）</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-17.png" width="2095" height="1149" loading="lazy" alt="取证分析截图 17">
+      </figure>
+
+      <p class="answer">dq4kr7dg</p>
+
+      <p class="q"><span class="q__n">6</span>通过对检材2分析，分析记账软件，得知王五支付李四费用为？（答案格式：123）</p>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-18.png" width="2079" height="1162" loading="lazy" alt="取证分析截图 18">
+      </figure>
+
+      <figure class="post-figure">
+        <img src="assets/img/chunmiao/chunmiao-19.png" width="1456" height="939" loading="lazy" alt="取证分析截图 19">
+      </figure>
+
+      <p>找到应用包 打开数据库 然后找到了转账记录</p>
+
+      <p class="answer">20000</p>
+
+      <p class="q"><span class="q__n">7</span>通过对检材2分析，分析记账软件，王五获得转账费用共计？（答案格式：123）</p>
+
+      <p>同上 可以看到收账为110000元</p>
+
+      <p class="answer">110000</p>
+    `
   }
 
 ];
