@@ -2304,6 +2304,225 @@ int main(){
     return 0;
 }</code></pre>
     `
+  },
+
+  {
+    slug: "nowcoder-skilltree-stack",
+    title: "牛客技能树 · 栈专题",
+    date: "2026-12-07",
+    category: "算法竞赛",
+    tags: ["牛客", "题解", "算法", "栈", "字符串", "括号匹配"],
+    excerpt: "牛客技能树栈专题的两道题：用栈消掉相邻相同字符的「点击消除」，以及四种括号嵌套顺序的合法性判定",
+    content: `
+      <h2>点击消除</h2>
+
+      <p class="label">题目描述</p>
+
+      <p>牛牛拿到了一个字符串。他每次“点击”，可以把字符串中相邻两个相同字母消除，例如，字符串"abbc"点击后可以生成"ac"。但相同而不相邻、不相同的相邻字母都是不可以被消除的。牛牛想把字符串变得尽可能短。他想知道，当他点击了足够多次之后，字符串的最终形态是什么？</p>
+
+      <p class="label">输入描述</p>
+
+      <p>一个字符串，仅由小写字母组成。（字符串长度不大于300000）。</p>
+
+      <p class="label">输出描述</p>
+
+      <p>一个字符串，为“点击消除”后的最终形态。若最终的字符串为空串，则输出0。</p>
+
+      <p class="label">示例1</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">abbc</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">ac</pre>
+
+      <p class="label">示例2</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">abba</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">0</pre>
+
+      <p class="label">示例3</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">bbbbb</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">b</pre>
+
+      <p class="label">示例4</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">abbba</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">aba</pre>
+
+      <h3>题解</h3>
+
+      <p>这道题目是栈专题里面的，感觉非常巧妙啊，有点没想到，要灵活的运用栈先进后出的性质。大体思路是遍历字符串，当前的字符如果等于栈顶的字符，就说明两个元素相等，那么就消掉，不相等或栈本身为空，就入栈。代码如下：</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    string s;
+    cin&gt;&gt;s;
+    stack&lt;char&gt; a;
+    for (int i=0;i&lt;s.size();i++){
+        if (a.empty()){
+            a.push(s[i]);
+        }else if (a.top()==s[i]){
+            a.pop();
+        }else{
+            a.push(s[i]);
+        }
+    }
+    if (a.empty()){
+        cout&lt;&lt;"0";
+    }else{
+        int n=a.size();
+        vector&lt;char&gt; b(n);
+        for(int i=0;i&lt;n;i++){
+            b[i]=a.top();
+            a.pop();
+        }
+        for(int i=b.size()-1;i&gt;=0;i--){
+            cout&lt;&lt;b[i];
+        }
+    }
+    return 0;
+}</code></pre>
+
+      <h2>括号的匹配</h2>
+
+      <p class="label">题目描述</p>
+
+      <p>在算术表达式中，除了加、减、乘、除等运算外，往往还有括号。在本题中，我们视括号有四种：大括号 {...}，中括号 [...]，小括号 (...)，尖括号 &lt;...&gt;。</p>
+
+      <p>我们定义合法的括号表达式为：</p>
+
+      <ol>
+        <li>对于每一对括号，必须先有左边括号，然后才有右边括号。</li>
+        <li>如果有多个括号，则每种类型的左括号和右括号的个数必须相等。</li>
+        <li>对于多重括号的情形，按运算规则，从外到内的括号嵌套顺序为：大括号 → 中括号 → 小括号 → 尖括号。例如，{[(&lt;&gt;)]}、{()}、{{}} 为合法的表达式，而 ([{}])、{([])}、[{&lt;&gt;}] 都是非法的。</li>
+      </ol>
+
+      <p>现在给定一个仅由上述四类括号组成的括号表达式，请你判断它是否为合法的括号表达式。</p>
+
+      <p class="label">输入描述</p>
+
+      <p>每个测试文件均包含多组测试数据。第一行输入一个整数 T（1 ≤ T ≤ 10<sup>4</sup>）代表数据组数，每组测试数据描述如下：在一行上输入一个长度为 length(s)，仅由上述四类括号组成的括号表达式 s（1 ≤ length(s) ≤ 2 × 10<sup>5</sup>）。</p>
+
+      <p>除此之外，保证单个测试文件的 length(s) 之和不超过 2 × 10<sup>5</sup>。</p>
+
+      <p class="label">输出描述</p>
+
+      <p>对于每一组测试数据，新起一行。如果表达式是合法的，输出 YES；否则输出 NO。</p>
+
+      <p class="label">示例 1</p>
+
+      <p class="io-label">输入</p>
+
+      <pre class="sample">5
+{[(&lt;&gt;)]}
+[()]
+&lt;&gt;()[]{}
+[{}]
+{()}</pre>
+
+      <p class="io-label">输出</p>
+
+      <pre class="sample">YES
+YES
+YES
+NO
+YES</pre>
+
+      <p class="label">备注</p>
+
+      <p>本题已于下方时间节点更新，请注意题解时效性：</p>
+
+      <ol>
+        <li>2025-11-13 优化题面文本与格式。原数据存在空白行，重造数据。</li>
+      </ol>
+
+      <h3>题解</h3>
+
+      <p>跟上一题很类似 也是入栈 如果符合条件就弹出栈顶 但是因为是不一样的元素 所以就要给每个元素配上相应的值，根据值来判断</p>
+
+      <p>代码如下：</p>
+
+      <pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+#include &lt;locale&gt;
+using namespace std;
+int to_num(char a){
+    if (a=='{'){
+        return 4;
+    }else if(a=='['){
+        return 3;
+    }else if(a=='('){
+        return 2;
+    }else if(a=='&lt;'){
+        return 1;
+    }else if(a=='}'){
+        return -4;
+    }else if(a==']'){
+        return -3;
+    }else if(a==')'){
+        return -2;
+    }else{
+        return -1;
+    }
+}
+int main(){
+    int t;
+    cin&gt;&gt;t;
+    while(t--){
+        string s;
+        cin&gt;&gt;s;
+        int n=s.size();
+        stack&lt;char&gt; st;
+        if(n%2!=0){
+            cout&lt;&lt;"NO"&lt;&lt;endl;
+            continue;
+        }
+        for(int i=0;i&lt;n;i++){
+            int num=to_num(s[i]);
+            if (!st.empty()){
+                if(num&gt;to_num(st.top())){
+                    break;
+                }else if(num+to_num(st.top())==0){
+                    st.pop();
+                }else{
+                    if(num&gt;0){
+                        st.push(s[i]);
+                    }else{
+                        break;
+                    }
+                }
+            }else{
+                st.push(s[i]);
+            }
+        }
+        if (!st.empty()){
+            cout&lt;&lt;"NO"&lt;&lt;endl;
+        }else{
+            cout&lt;&lt;"YES"&lt;&lt;endl;
+        }
+    }
+    return 0;
+}</code></pre>
+    `
   }
 
 ];
