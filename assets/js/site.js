@@ -359,9 +359,8 @@
           '<p class="footer-desc">' + esc(SITE.description || "") + "</p>" +
           '<div class="footer-runtime" aria-label="博客运行时长">博客已运行 <b id="rtDays">0</b> 天 <b id="rtHours">0</b> 小时 <b id="rtMinutes">0</b> 分 <b id="rtSeconds">0</b> 秒</div>' +
           '<div class="footer-visits" aria-label="访问统计">' +
-            '<span id="busuanzi_container_site_pv" style="display:none"><span class="footer-visits__item">总访问 <b id="busuanzi_value_site_pv">0</b></span></span>' +
-            '<span id="busuanzi_container_site_uv" style="display:none"><span class="footer-visits__item">访客 <b id="busuanzi_value_site_uv">0</b></span></span>' +
-            '<span id="busuanzi_container_page_pv" style="display:none"><span class="footer-visits__item">本页 <b id="busuanzi_value_page_pv">0</b></span></span>' +
+            '<span id="visitSiteBox" style="display:none"><span class="footer-visits__item">总访问 <b id="visitSiteValue">0</b></span></span>' +
+            '<span id="visitPageBox" style="display:none"><span class="footer-visits__item">本页 <b id="visitPageValue">0</b></span></span>' +
           "</div>" +
         "</div>" +
         "<div>" +
@@ -402,21 +401,88 @@
     setInterval(tick, 1000);
   }
 
-  /* ---------------- 访问统计（不蒜子） ---------------- */
+  /* ---------------- 访问统计（abacus 计数器，不加载任何第三方脚本） ---------------- */
+  var VIEW_API = "https://abacus.jasoncameron.dev";
+  var VIEW_NS = "zidurile-blog";
+
+  function abacusCall(method, key) {
+    var url = VIEW_API + "/" + method + "/" + VIEW_NS + "/" + encodeURIComponent(key);
+    return fetch(url, { cache: "no-store" }).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  /* 同一个 key 每个会话只 hit 一次，之后只 get；失败退避重试一次。
+     计数器接口较慢（几秒），所以先用 localStorage 里的上次结果兜底显示。 */
+  function abacusCounter(key, onValue) {
+    var seenKey = "pv:" + key;
+    var cacheKey = "pvval:" + key;
+    var seen = false;
+    try { seen = sessionStorage.getItem(seenKey) === "1"; } catch (e) {}
+    try {
+      var cached = Number(localStorage.getItem(cacheKey));
+      if (isFinite(cached) && cached > 0) onValue(cached);
+    } catch (e) {}
+
+    function remember(value) {
+      try { localStorage.setItem(cacheKey, String(value)); } catch (e) {}
+      onValue(value);
+    }
+
+    function markSeen() {
+      seen = true;
+      try { sessionStorage.setItem(seenKey, "1"); } catch (e) {}
+    }
+
+    function attempt(depth) {
+      abacusCall(seen ? "get" : "hit", key)
+        .then(function (data) {
+          if (data && typeof data.value === "number") {
+            if (!seen) markSeen();
+            remember(data.value);
+            return;
+          }
+          return abacusCall("hit", key).then(function (created) {
+            if (created && typeof created.value === "number") {
+              markSeen();
+              remember(created.value);
+            }
+          });
+        })
+        .catch(function () {
+          if (depth > 0) setTimeout(function () { attempt(depth - 1); }, 1500);
+        });
+    }
+    attempt(1);
+  }
+
   function initVisitStats() {
-    if (document.getElementById("busuanzi-script")) return;
-    if (!document.getElementById("busuanzi_container_site_pv")) return;
-    var s = document.createElement("script");
-    s.id = "busuanzi-script";
-    s.async = true;
-    s.src = "https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js";
-    s.referrerPolicy = "no-referrer-when-downgrade";
-    document.body.appendChild(s);
+    var siteBox = document.getElementById("visitSiteBox");
+    var siteEl = document.getElementById("visitSiteValue");
+    var pageBox = document.getElementById("visitPageBox");
+    var pageEl = document.getElementById("visitPageValue");
+    if (!siteBox && !pageBox) return;
+
+    var slug = new URLSearchParams(window.location.search).get("slug");
+    var pageKey = slug ? "post-" + slug : (body.dataset.page || "page");
+
+    function bind(key, box, el, delay) {
+      if (!box || !el) return;
+      setTimeout(function () {
+        abacusCounter(key, function (value) {
+          el.textContent = String(value);
+          box.style.display = "inline";
+        });
+      }, delay);
+    }
+
+    bind("site", siteBox, siteEl, 0);
+    bind("page-" + pageKey, pageBox, pageEl, 400);
   }
 
   /* ---------------- 文章浏览量（abacus 计数器） ---------------- */
-  var VIEW_API = "https://abacus.jasoncameron.dev";
-  var VIEW_NS = "zidurile-blog";
 
   function formatViews(n) {
     n = Number(n) || 0;
@@ -427,35 +493,12 @@
   function initArticleViews(slug) {
     var el = document.getElementById("articleViews");
     if (!el || !slug) return;
-    var seenKey = "viewed:" + slug;
-    var seen = false;
-    try { seen = sessionStorage.getItem(seenKey) === "1"; } catch (e) {}
-
-    function show(value) {
-      if (typeof value !== "number" || value <= 0) return;
+    abacusCounter("post-" + slug, function (value) {
+      if (!(value > 0)) return;
       var num = el.querySelector("[data-views]");
       if (num) num.textContent = formatViews(value);
       el.hidden = false;
-    }
-    function load(url) {
-      return fetch(url, { cache: "no-store" }).then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      });
-    }
-
-    var viewKey = VIEW_NS + "/post-" + encodeURIComponent(slug);
-    var endpoint = VIEW_API + (seen ? "/get/" : "/hit/") + viewKey;
-    load(endpoint)
-      .then(function (data) {
-        try { sessionStorage.setItem(seenKey, "1"); } catch (e) {}
-        show(data && data.value);
-      })
-      .catch(function () {
-        return load(VIEW_API + "/get/" + viewKey)
-          .then(function (data) { show(data && data.value); })
-          .catch(function () {});
-      });
+    });
   }
 
   /* ---------------- 首页 ---------------- */
