@@ -1,9 +1,27 @@
-# Open Design 内部文件，不随博客发布
+# —— Open Design 生成的内部文件，不随博客发布 ——
 .od-skills/
 .od-frames/
 .file-versions/
 *.artifact.json
 
-# 原始素材（头像已放入 assets/img/avatar.jpg）
+# —— 原始素材（头像已放进 assets/img/avatar.jpg） ——
 /*.jpg
 /*.md
+
+# —— 防止误提交：本地环境、密钥与系统垃圾文件 ——
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.log
+*.bak
+*.tmp
+node_modules/
+__pycache__/
+.DS_Store
+Thumbs.db
+desktop.ini
