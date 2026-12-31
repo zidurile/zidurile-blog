@@ -25,6 +25,65 @@
   function encodeSlug(slug) { return encodeURIComponent(slug); }
   function articleHref(post) { return "article.html?slug=" + encodeSlug(post.slug); }
 
+  /* ---------------- 加密文章（密码解锁） ---------------- */
+  function b64ToBytes(b64) {
+    var bin = atob(b64);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  function deriveLockKey(password, enc) {
+    var subtle = window.crypto && window.crypto.subtle;
+    if (!subtle) return Promise.reject(new Error("crypto-unavailable"));
+    return subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"])
+      .then(function (baseKey) {
+        return subtle.deriveKey(
+          { name: "PBKDF2", salt: b64ToBytes(enc.salt), iterations: enc.iter, hash: "SHA-256" },
+          baseKey,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["decrypt"]
+        );
+      });
+  }
+
+  function decryptLockedPost(enc, key) {
+    return window.crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: b64ToBytes(enc.iv) },
+      key,
+      b64ToBytes(enc.data)
+    ).then(function (buf) { return new TextDecoder().decode(buf); });
+  }
+
+  function decryptLockedImages(root, key) {
+    $$("img[data-enc-src]", root).forEach(function (img) {
+      var src = img.getAttribute("data-enc-src");
+      var iv = img.getAttribute("data-enc-iv");
+      if (!src || !iv) return;
+      img.style.opacity = "0";
+      fetch(src, { cache: "no-store" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.arrayBuffer();
+        })
+        .then(function (buf) {
+          return window.crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(iv) }, key, new Uint8Array(buf));
+        })
+        .then(function (plain) {
+          var blob = new Blob([plain], { type: "image/jpeg" });
+          img.src = URL.createObjectURL(blob);
+          img.removeAttribute("data-enc-src");
+          img.removeAttribute("data-enc-iv");
+          img.style.opacity = "1";
+        })
+        .catch(function () {
+          img.style.opacity = "0.45";
+          img.alt = "图片解密失败";
+        });
+    });
+  }
+
   function stripHtml(html) {
     var div = document.createElement("div");
     div.innerHTML = html || "";
@@ -108,6 +167,7 @@
     external: '<path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 6.6 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>',
     shield: '<path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6Z"/><path d="m9 12 2 2 4-4.5"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     fingerprint: '<path d="M12 3a9 9 0 0 0-9 9c0 2 .4 3.4 1 5"/><path d="M12 7a5 5 0 0 0-5 5c0 3 .6 5 1.4 7"/><path d="M12 11a1.5 1.5 0 0 0-1.5 1.5c0 4 .8 6 1.5 8"/><path d="M12 3a9 9 0 0 1 9 9c0 2-.3 3.6-.8 5"/><path d="M12 7a5 5 0 0 1 5 5c0 2.4-.4 4.4-1 6.4"/><path d="M12 11a1.5 1.5 0 0 1 1.5 1.5c0 3-.4 5.2-1 7.5"/>',
     database: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5V12c0 1.7 3.6 3 8 3s8-1.3 8-3V5.5"/><path d="M4 12v6.5c0 1.7 3.6 3 8 3s8-1.3 8-3V12"/>',
     terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
@@ -694,6 +754,75 @@
       return;
     }
     var post = POSTS[index];
+    if (post.encrypted && !post.content) {
+      renderLockedArticle(post, index, host);
+      return;
+    }
+    renderArticle(post, index);
+  }
+
+  function renderLockedArticle(post, index, host) {
+    document.title = post.title + " · zidurile";
+    var metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute("content", post.excerpt);
+    var tocHost = $("#toc-root");
+    if (tocHost) tocHost.innerHTML = "";
+    var relatedHost = $("#related-root");
+    if (relatedHost) relatedHost.innerHTML = "";
+
+    host.innerHTML =
+      '<div class="lock-card">' +
+        '<div class="lock-card__badge">' + icon("lock") + "加密文章</div>" +
+        '<h1 class="lock-card__title">' + esc(post.title) + "</h1>" +
+        '<p class="lock-card__desc">这篇文章已加密，请输入访问密码后阅读。</p>' +
+        '<div class="lock-card__form">' +
+          '<input class="lock-card__input" id="lockPassword" type="password" placeholder="访问密码" autocomplete="current-password" aria-label="访问密码" spellcheck="false">' +
+          '<button class="lock-card__btn" id="lockSubmit" type="button">解锁</button>' +
+        "</div>" +
+        '<p class="lock-card__error" id="lockError" role="alert" hidden></p>' +
+      "</div>";
+
+    var input = $("#lockPassword", host);
+    var btn = $("#lockSubmit", host);
+    var err = $("#lockError", host);
+    var busy = false;
+
+    function fail(msg) {
+      err.textContent = msg;
+      err.hidden = false;
+      input.focus();
+      input.select();
+    }
+
+    function tryUnlock() {
+      if (busy) return;
+      var password = input.value;
+      if (!password) { fail("请输入访问密码"); return; }
+      busy = true;
+      btn.disabled = true;
+      btn.textContent = "解密中…";
+      err.hidden = true;
+      var enc = post.encrypted;
+      deriveLockKey(password, enc).then(function (key) {
+        return decryptLockedPost(enc, key).then(function (html) {
+          post.content = html;
+          renderArticle(post, index, key);
+        });
+      }).catch(function (e) {
+        fail(e && e.message === "crypto-unavailable" ? "此浏览器不支持解密" : "密码不正确，请重试");
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = "解锁";
+      });
+    }
+
+    btn.addEventListener("click", tryUnlock);
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") tryUnlock(); });
+    setTimeout(function () { input.focus(); }, 30);
+  }
+
+  function renderArticle(post, index, key) {
+    var host = $("#article-root");
     var newer = POSTS[index - 1];
     var older = POSTS[index + 1];
 
@@ -735,6 +864,7 @@
         "</footer>" +
       "</article>";
 
+    if (key) decryptLockedImages(host, key);
     buildToc(post);
     buildMobileToc();
     addCopyButtons();
