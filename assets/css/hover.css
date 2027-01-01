@@ -1,15 +1,48 @@
-/* Only the canvas owned by cursor-effects is styled. */
-.pointer-ribbon {
+.signal-mesh, .signal-pulse {
+  position: fixed;
+  z-index: 175;
+  top: 0;
+  left: 0;
   pointer-events: none;
-  opacity: .95;
-  mask-image: radial-gradient(210px at var(--tip), #000 12%, transparent 100%);
-  filter: drop-shadow(0 0 4px #b461ff8c);
-  transition: opacity 80ms ease-out;
+  user-select: none;
 }
-.pointer-ribbon.is-fading {
-  opacity: 0;
-  transition-duration: 210ms;
+.signal-pulse {
+  width: 112px;
+  height: 112px;
+  color: var(--primary);
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: radial-gradient(circle closest-side, transparent 60%, var(--primary-soft));
+  box-shadow: 0 0 10px var(--primary-line), inset 0 0 10px var(--primary-line);
+  animation: signal-wave 620ms cubic-bezier(.17,.62,.3,1) both;
+}
+.signal-pulse.is-bright { color: #ff96a9; }
+.signal-pulse::before, .signal-pulse::after {
+  position: absolute;
+  content: "";
+  border-radius: 50%;
+}
+.signal-pulse::before {
+  inset: -11px;
+  background: repeating-conic-gradient(currentColor 0 1.4deg, transparent 1.4deg 15deg);
+  mask-image: radial-gradient(closest-side, transparent 90%, black 91%);
+}
+.signal-pulse::after {
+  inset: 10px;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-bottom-color: currentColor;
+  animation: signal-turn 600ms ease-out both;
+}
+@keyframes signal-wave {
+  0% { opacity: 1; transform: translate(-50%,-50%) scale(.12); }
+  35% { opacity: .86; }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.15); }
+}
+@keyframes signal-turn {
+  from { transform: rotate(-35deg); }
+  to { transform: rotate(100deg); }
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  .pointer-ribbon { display: none; }
+  .signal-mesh, .signal-pulse { display: none; }
 }
