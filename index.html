@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css?v=20270101">
   <script src="assets/js/theme-init.js"></script>
-  <link rel="stylesheet" href="assets/css/hover.css?v=1">
+  <link rel="stylesheet" href="assets/css/hover.css?v=3">
 </head>
 <body data-page="home">
   <a class="skip-link" href="#main">跳到正文</a>
@@ -48,9 +48,12 @@
     </section>
 
     <section class="home-main" id="home-main" aria-label="文章列表">
-      <div class="container home-grid">
-        <aside class="sidebar" id="sidebar" aria-label="个人资料与快速导航"></aside>
-        <div class="home-feed" id="home-list"></div>
+      <div class="container">
+        <div class="home-stats" id="home-stats" aria-label="站点数据"></div>
+        <div class="home-grid">
+          <div class="home-feed" id="home-list"></div>
+          <aside class="sidebar" id="sidebar" aria-label="公告与站点挂件"></aside>
+        </div>
       </div>
     </section>
   </main>
@@ -60,6 +63,7 @@
 
   <script src="assets/js/posts.js"></script>
   <script src="assets/js/site.js?v=20270101"></script>
-  <script src="assets/js/hover.js?v=1"></script>
+  <script defer src="assets/js/vendor/delaunator-5.1.0.min.js"></script>
+  <script defer src="assets/js/hover.js?v=3"></script>
 </body>
 </html>

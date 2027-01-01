@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css?v=20270101">
   <script src="assets/js/theme-init.js"></script>
-  <link rel="stylesheet" href="assets/css/hover.css?v=1">
+  <link rel="stylesheet" href="assets/css/hover.css?v=3">
 </head>
 <body data-page="about">
   <a class="skip-link" href="#main">跳到正文</a>
@@ -25,7 +25,7 @@
 
   <main id="main">
     <div class="page-head">
-      <div class="container container--narrow">
+      <div class="container">
         <span class="eyebrow">About</span>
         <h1 class="page-head__title">关于</h1>
         <p class="page-head__desc">一个把攻防、取证和数据放在同一张桌子上的人</p>
@@ -33,7 +33,9 @@
     </div>
 
     <div class="about">
-      <div class="container container--narrow">
+      <div class="container">
+        <div class="about-layout">
+        <div>
         <section class="about-hero">
           <img class="about-hero__avatar" src="assets/img/avatar.jpg" alt="zidurile 的头像：电次" width="128" height="128">
           <div>
@@ -103,6 +105,9 @@
             <a class="chip" href="mailto:1796411259@qq.com">1796411259@qq.com</a>
           </div>
         </section>
+        </div>
+        <aside class="about-side" id="about-rail" aria-label="个人资料速览"></aside>
+        </div>
       </div>
     </div>
   </main>
@@ -112,6 +117,7 @@
 
   <script src="assets/js/posts.js"></script>
   <script src="assets/js/site.js?v=20270101"></script>
-  <script src="assets/js/hover.js?v=1"></script>
+  <script defer src="assets/js/vendor/delaunator-5.1.0.min.js"></script>
+  <script defer src="assets/js/hover.js?v=3"></script>
 </body>
 </html>

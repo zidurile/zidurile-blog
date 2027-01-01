@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css?v=20270101">
   <script src="assets/js/theme-init.js"></script>
-  <link rel="stylesheet" href="assets/css/hover.css?v=1">
+  <link rel="stylesheet" href="assets/css/hover.css?v=3">
 </head>
 <body data-page="archives">
   <a class="skip-link" href="#main">跳到正文</a>
@@ -25,14 +25,19 @@
 
   <main id="main">
     <div class="page-head">
-      <div class="container container--narrow">
+      <div class="container">
         <span class="eyebrow">Archives</span>
         <h1 class="page-head__title">归档</h1>
         <p class="page-head__desc">所有文章按年份整理，写作有先后，线索也该有顺序</p>
       </div>
     </div>
     <section class="archive">
-      <div class="container container--narrow" id="archive-root"></div>
+      <div class="container">
+        <div class="archive-layout">
+          <div id="archive-root"></div>
+          <aside class="archive-side" id="archive-rail" aria-label="年份索引"></aside>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -41,6 +46,7 @@
 
   <script src="assets/js/posts.js"></script>
   <script src="assets/js/site.js?v=20270101"></script>
-  <script src="assets/js/hover.js?v=1"></script>
+  <script defer src="assets/js/vendor/delaunator-5.1.0.min.js"></script>
+  <script defer src="assets/js/hover.js?v=3"></script>
 </body>
 </html>

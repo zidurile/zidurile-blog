@@ -1,177 +1,168 @@
-/* A native pointer, with a registration mark for small interactive targets. */
+/* Mouse-local mesh, triangulated by the vendored Delaunator 5.1.0 (ISC).
+   Only a small patch around the pointer is sampled and rendered. */
 (function () {
   "use strict";
-
-  var motion = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
-  var cards = ".post-card, .profile-card, .side-links, .category-card, .focus-card, .article-nav__item, .related-card, [data-hover-card]";
-  var mark = document.createElement("div");
-  var light = document.createElement("div");
-  mark.className = "hover-mark";
-  light.className = "hover-light";
-  mark.setAttribute("aria-hidden", "true");
-  light.setAttribute("aria-hidden", "true");
-  var frame = 0, x, y, target;
-
-  // Sample at most once per frame and stop rendering as soon as the glow fades.
-  var canvas = document.createElement("canvas");
-  canvas.className = "hover-trail";
+  const enabled = matchMedia("(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
+  const inputs = "input, textarea, select, [contenteditable], [role=textbox]";
+  const radius = 150, step = 46;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !window.Delaunator) return;
+  canvas.className = "signal-mesh";
   canvas.setAttribute("aria-hidden", "true");
-  var ctx, points = [], sparks = [], trailFrame = 0, lastSample = 0;
-  var dark = false;
-  function stopTrail() {
-    cancelAnimationFrame(trailFrame);
-    trailFrame = lastSample = 0;
-    points.length = sparks.length = 0;
+  const scans = new Set();
+  let x, y, bright, strength, frame = 0, lastMove = 0;
+
+  function night(target) {
+    return document.documentElement.classList.contains("dark") ||
+      !!target.closest(".hero, body[data-page=home] .site-header:not(.is-scrolled)");
+  }
+
+  // Stable coordinates keep the nodes in place as the pointer sweeps past them.
+  function noise(i, j) {
+    const n = Math.sin(i * 43.82 + j * 79.11) * 43758.5453;
+    return n - Math.floor(n);
+  }
+
+  function nodes(time) {
+    const points = [[0, 0, 1, 0]];
+    const col = Math.floor(x / step), row = Math.floor(y / step);
+    for (let i = col - 4; i <= col + 4; i++) {
+      for (let j = row - 4; j <= row + 4; j++) {
+        const seed = noise(i, j);
+        const phase = time / 1300 + seed * 12;
+        const dx = (i + seed * .7) * step - x + Math.sin(phase) * 3;
+        const dy = (j + noise(j + 41, i) * .7) * step - y + Math.cos(phase) * 3;
+        const dist = Math.hypot(dx, dy);
+        if (dist > radius || dist < 10) continue;
+        const power = Math.pow(1 - dist / radius, 1.3);
+        points.push([dx, dy, power, seed]);
+      }
+    }
+    return points;
+  }
+
+  function line(a, b, opacity, width) {
+    ctx.globalAlpha = opacity;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+  }
+
+  function dot(x, y, size, opacity) {
+    ctx.globalAlpha = opacity;
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function draw(now) {
+    frame = 0;
+    const fade = Math.min(1, (1050 - (now - lastMove)) / 500);
+    if (fade <= 0) return stop();
+    canvas.style.transform = "translate3d(" + (x - radius) + "px," + (y - radius) + "px,0)";
+    canvas.style.opacity = fade * strength;
+    ctx.clearRect(-radius, -radius, radius * 2, radius * 2);
+    const pts = nodes(now);
+    const { triangles, halfedges } = Delaunator.from(pts);
+    const ink = bright ? "#ff7794" : "#a31f34";
+    const core = bright ? "#ffe1e4" : "#921831";
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = core;
+    for (let e = 0; e < triangles.length; e++) {
+      // Each internal edge is shared by two triangles. Paint it just once.
+      if (halfedges[e] > e) continue;
+      const a = pts[triangles[e]];
+      const b = pts[triangles[e % 3 === 2 ? e - 2 : e + 1]];
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const length = Math.hypot(dx, dy);
+      if (length > 82) continue;
+      const signal = Math.sqrt(a[2] * b[2]) * (1 - length / 145);
+      line(a, b, signal * .95, .92);
+      if (a === pts[0] || b === pts[0]) {
+        const start = a === pts[0] ? a : b;
+        const end = a === pts[0] ? b : a;
+        const p = (now / 790 + end[3]) % 1;
+        dot(start[0] + end[0] * p, start[1] + end[1] * p, 1.1, signal * Math.sin(p * Math.PI));
+      }
+    }
+    for (const [px, py, power, seed] of pts) {
+      ctx.fillStyle = ink;
+      dot(px, py, 5.5, power * .19);
+      dot(px, py, 2.25, power * .95);
+      ctx.fillStyle = core;
+      dot(px, py, 1.15, Math.min(1, power * 2));
+      if (seed > .81 && power > .14) {
+        ctx.globalAlpha = power * .72;
+        ctx.strokeRect(px - 5, py - 5, 10, 10);
+      }
+    }
+    frame = requestAnimationFrame(draw);
+  }
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
     canvas.remove();
   }
 
-  function sample(t) {
-    if (!canvas.isConnected) {
-      var ratio = Math.min(devicePixelRatio || 1, 1.5, 2300 / Math.max(innerWidth, innerHeight));
-      canvas.width = Math.round(innerWidth * ratio);
-      canvas.height = Math.round(innerHeight * ratio);
-      ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      document.body.appendChild(canvas);
-    }
-    var prev = points[points.length - 1];
-    var distance = prev ? Math.hypot(x - prev.x, y - prev.y) : 0;
-    if (distance > 210 || t - lastSample > 100) points.length = 0;
-    if (!points.length || distance >= 2) {
-      if (points.length && distance > 4 && sparks.length < 24) {
-        sparks.push({ x: x, y: y, t: t, dx: Math.random() * 38 - 19,
-          dy: Math.random() * 35 - 17, r: 1.3 + Math.random() * 3.5 });
-      }
-      points.push({x: x, y: y, t: t});
-      lastSample = t;
-    }
-    if (!trailFrame) trailFrame = requestAnimationFrame(drawTrail);
-  }
-
-  function drawTrail(t) {
-    trailFrame = 0;
-    ctx.clearRect(0, 0, innerWidth + 1, innerHeight + 1);
-    while (points.length && t - points[0].t > 185) points.shift();
-    while (sparks.length && t - sparks[0].t > 430) sparks.shift();
-    if (!points.length && !sparks.length) {
-      canvas.remove();
+  function move(e) {
+    if (e.pointerType !== "mouse" || e.buttons || e.target.closest(inputs + ", pre, code, .prose")) {
+      stop();
       return;
     }
-    var hot = dark ? "#ff527d" : "#c6144d";
-    var cold = dark ? "#ffdfaf" : "#e04829";
-    ctx.lineCap = "round";
-    for (var i = 1; i < points.length; i++) {
-      var a = points[i-1], b = points[i];
-      var f = 1 - (t - a.t) / 185;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = hot;
-      ctx.globalAlpha = .13 * f;
-      ctx.lineWidth = 11 * f + .1;
-      ctx.stroke();
-      ctx.globalAlpha = .83 * f;
-      ctx.lineWidth = 3.4 * f + .1;
-      ctx.stroke();
-      ctx.strokeStyle = dark ? "#fff1e3" : "#ffabb2";
-      ctx.lineWidth = 1.25 * f + .1;
-      ctx.stroke();
+    x = e.clientX;
+    y = e.clientY;
+    lastMove = performance.now();
+    bright = night(e.target);
+    strength = e.target.closest(".hero, .site-header") ? 1 : .64;
+    if (!canvas.isConnected) {
+      const ratio = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = canvas.height = Math.round(2 * radius * ratio);
+      canvas.style.width = canvas.style.height = radius * 2 + "px";
+      ctx.setTransform(ratio, 0, 0, ratio, canvas.width / 2, canvas.height / 2);
+      document.body.appendChild(canvas);
     }
-    for (var j = 0; j < sparks.length; j++) {
-      var p = sparks[j], age = (t - p.t) / 430;
-      var r = p.r * (1 - age);
-      ctx.save();
-      ctx.translate(p.x + p.dx * age, p.y + p.dy * age + age * age * 14);
-      ctx.rotate(age * 1.7);
-      ctx.fillStyle = p.r > 3.5 ? cold : hot;
-      ctx.globalAlpha = 1 - age;
-      ctx.beginPath();
-      ctx.moveTo(0, -r * 1.6);
-      ctx.lineTo(r * .28, -r * .28);
-      ctx.lineTo(r, 0);
-      ctx.lineTo(r * .28, r * .28);
-      ctx.lineTo(0, r * 1.6);
-      ctx.lineTo(-r * .28, r * .28);
-      ctx.lineTo(-r, 0);
-      ctx.lineTo(-r * .28, -r * .28);
-      ctx.fill();
-      ctx.restore();
-    }
-    trailFrame = requestAnimationFrame(drawTrail);
+    if (!frame) frame = requestAnimationFrame(draw);
   }
 
-
-  function clear() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    target = null;
-    stopTrail();
-    mark.remove();
-    light.remove();
+  function pulse(e) {
+    if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest(inputs)) return;
+    const scan = document.createElement("div");
+    scan.className = "signal-pulse" + (night(e.target) ? " is-bright" : "");
+    scan.setAttribute("aria-hidden", "true");
+    scan.style.left = e.clientX + "px";
+    scan.style.top = e.clientY + "px";
+    if (scans.size >= 4) removeScan(scans.values().next().value);
+    document.body.appendChild(scan);
+    scans.add(scan);
+    setTimeout(() => removeScan(scan), 660);
   }
 
-  function paint(t) {
-    frame = 0;
-    if (!target.isConnected) return clear();
-    var inSky = !!target.closest(".hero");
-    mark.classList.toggle("on-night", inSky || !!target.closest("body[data-page=home] .site-header:not(.is-scrolled)"));
-
-    var control = target.closest("a[href], button:enabled, summary, [role=button]");
-    if (!control && target.closest(".prose, .article, pre, code, input, textarea, select, [contenteditable], button:disabled")) {
-      return clear();
-    }
-
-    dark = mark.classList.contains("on-night") || document.documentElement.classList.contains("dark");
-    sample(t);
-    var card = target.closest(cards);
-    var bounds = card && card.getBoundingClientRect();
-    var box = control && control.getBoundingClientRect();
-    var lock = box && box.width > 0 && box.width <= 350 && box.height <= 78;
-    var cx = lock ? box.left + box.width / 2 : x;
-    var cy = lock ? box.top + box.height / 2 : y;
-
-    mark.classList.toggle("is-locked", !!lock);
-    mark.style.width = (lock ? box.width + 10 : 27) + "px";
-    mark.style.height = (lock ? box.height + 8 : 27) + "px";
-    mark.style.transform = "translate3d(" + cx + "px," + cy + "px,0) translate(-50%,-50%)";
-    if (!mark.isConnected) document.body.appendChild(mark);
-
-    if (card) {
-      light.style.setProperty("--light-x", (x - bounds.left) + "px");
-      light.style.setProperty("--light-y", (y - bounds.top) + "px");
-      if (light.parentNode !== card) card.appendChild(light);
-    } else {
-      light.remove();
-    }
+  function removeScan(scan) {
+    scans.delete(scan);
+    scan.remove();
   }
 
-  function move(event) {
-    if (event.pointerType !== "mouse" || event.buttons) return clear();
-    x = event.clientX;
-    y = event.clientY;
-    target = event.target;
-    if (!frame) frame = requestAnimationFrame(paint);
+  function reset() {
+    stop();
+    scans.forEach(removeScan);
   }
 
   function sync() {
-    clear();
-    if (motion.matches && !document.hidden) {
-      document.addEventListener("pointermove", move, { passive: true });
-    } else {
-      document.removeEventListener("pointermove", move);
-    }
+    reset();
+    const listen = enabled.matches && !document.hidden ? "addEventListener" : "removeEventListener";
+    document[listen]("pointermove", move, { capture: true, passive: true });
+    document[listen]("pointerdown", pulse, { capture: true, passive: true });
   }
-
-  window.addEventListener("resize", clear);
-  window.addEventListener("blur", clear);
-  window.addEventListener("pagehide", clear);
-  document.addEventListener("scroll", clear, { capture: true, passive: true });
-  document.addEventListener("keydown", clear);
-  document.addEventListener("pointerdown", clear);
-  document.addEventListener("pointerleave", clear);
+  document.addEventListener("pointerleave", stop);
+  document.addEventListener("scroll", stop, { capture: true, passive: true });
   document.addEventListener("visibilitychange", sync);
-  motion.addEventListener("change", sync);
+  window.addEventListener("blur", reset);
+  window.addEventListener("pagehide", reset);
   window.addEventListener("pageshow", sync);
+  enabled.addEventListener("change", sync);
   sync();
 })();
