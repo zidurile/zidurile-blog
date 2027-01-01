@@ -2138,3 +2138,10 @@ html.dark .lock-card__error { color: #ff9a9a; }
   }
   .hero__scroll svg, .caret { animation: none !important; }
 }
+.post-like {display:inline-flex;align-items:center;gap:6px;color:var(--primary);border:1px solid currentColor;border-radius:2em;padding:6px 13px;font:inherit;cursor:pointer;background:transparent}
+.post-like svg {fill:none;stroke:currentColor;stroke-width:1.8}
+.post-like:hover,.post-like[aria-pressed=true] {color:white;background:var(--primary);border-color:var(--primary)}
+.post-like[aria-pressed=true] svg {fill:currentColor}
+.post-like:disabled {cursor:default}
+.post-like[aria-busy=true] {opacity:.65;cursor:wait}
+.music-panel__head a,#addAudio {color:var(--primary);font-size:12px;cursor:pointer}

@@ -465,84 +465,101 @@
   var VIEW_API = "https://abacus.jasoncameron.dev";
   var VIEW_NS = "zidurile-blog";
 
-  function abacusCall(method, key) {
-    var url = VIEW_API + "/" + method + "/" + VIEW_NS + "/" + encodeURIComponent(key);
-    return fetch(url, { cache: "no-store" }).then(function (r) {
-      if (r.status === 404) return null;
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
+  var values = Object.create(null), watchers = Object.create(null);
+  function read(store, key) {
+    try { return window[store].getItem(key); } catch (_) { return null; }
+  }
+  function save(store, key, n) {
+    try { window[store].setItem(key, n); } catch (_) {}
+  }
+  function record(key, n) {
+    if (!Number.isSafeInteger(n) || n <= (values[key] || 0)) return;
+    values[key] = n;
+    save("localStorage", "pvval:" + key, n);
+    (watchers[key] || []).forEach(function (fn) { fn(n); });
+  }
+  function watch(key, fn) {
+    if (!watchers[key]) {
+      watchers[key] = [];
+      record(key, Number(read("localStorage", "pvval:" + key)));
+      if (key.startsWith("post-")) record(key, Number(read("localStorage", "pvval:page-" + key)));
+    }
+    watchers[key].push(fn);
+    if (values[key]) fn(values[key]);
+  }
+  async function counter(key, hit) {
+    var url = VIEW_API + (hit ? "/hit/" : "/get/") + VIEW_NS + "/" + encodeURIComponent(key);
+    var resp = await fetch(url, {cache:"no-store", referrerPolicy:"no-referrer", signal:AbortSignal.timeout(16000)});
+    if (!hit && resp.status === 404) return 0;
+    if (!resp.ok) throw Error("HTTP " + resp.status);
+    var n = (await resp.json()).value;
+    if (!Number.isSafeInteger(n) || n < (hit ? 1 : 0)) throw Error("Invalid counter");
+    record(key, n);
+    return n;
+  }
+  function initVisitStats() {
+    var slug = new URLSearchParams(location.search).get("slug");
+    var article = page === "article" && POSTS.some(function (p) { return p.slug === slug; });
+    function bind(key, id) {
+      watch(key, function (n) {
+        $("#" + id + "Value").textContent = n;
+        $("#" + id + "Box").style.display = "inline";
+      });
+      var flag = "pv:" + key;
+      var seen = read("sessionStorage", flag) ||
+        (key.startsWith("post-") && read("sessionStorage", "pv:page-" + key));
+      counter(key, !seen).then(function (n) {
+        if (n) save("sessionStorage", flag, "1");
+      }).catch(function () {
+        // Never replay a write that may have succeeded.
+        counter(key, false).catch(function () {});
+      });
+    }
+    bind("site", "visitSite");
+    bind(article ? "post-" + slug : "page-" + page, "visitPage");
+    ["assets/stats.json", "https://raw.githubusercontent.com/zidurile/zidurile-blog/stats/assets/stats.json"].forEach(function (url) {
+      fetch(url, {cache:"no-store",referrerPolicy:"no-referrer"}).then(function (r) {
+        return r.json();
+      }).then(function (data) {
+        Object.keys(data).forEach(function (key) {
+          if (/^(site|(?:post|page|like)-[a-zA-Z0-9_-]+)$/.test(key)) record(key, data[key]);
+        });
+      }).catch(function () {});
+    });
+    window.addEventListener("storage", function (e) {
+      if (e.key && e.key.startsWith("pvval:")) record(e.key.slice(6), Number(e.newValue));
     });
   }
 
-  /* 同一个 key 每个会话只 hit 一次，之后只 get；失败退避重试一次。
-     计数器接口较慢（几秒），所以先用 localStorage 里的上次结果兜底显示。 */
-  function abacusCounter(key, onValue) {
-    var seenKey = "pv:" + key;
-    var cacheKey = "pvval:" + key;
-    var seen = false;
-    try { seen = sessionStorage.getItem(seenKey) === "1"; } catch (e) {}
-    try {
-      var cached = Number(localStorage.getItem(cacheKey));
-      if (isFinite(cached) && cached > 0) onValue(cached);
-    } catch (e) {}
-
-    function remember(value) {
-      try { localStorage.setItem(cacheKey, String(value)); } catch (e) {}
-      onValue(value);
+  function initLike(slug) {
+    var key = "like-" + slug, flag = "zidurile:liked:" + slug;
+    var btn = $("#articleLike"), num = $("b", btn);
+    function liked() {
+      btn.disabled = true;
+      btn.setAttribute("aria-pressed", "true");
+      $("span", btn).textContent = "已点赞";
     }
-
-    function markSeen() {
-      seen = true;
-      try { sessionStorage.setItem(seenKey, "1"); } catch (e) {}
-    }
-
-    function attempt(depth) {
-      abacusCall(seen ? "get" : "hit", key)
-        .then(function (data) {
-          if (data && typeof data.value === "number") {
-            if (!seen) markSeen();
-            remember(data.value);
-            return;
-          }
-          return abacusCall("hit", key).then(function (created) {
-            if (created && typeof created.value === "number") {
-              markSeen();
-              remember(created.value);
-            }
-          });
-        })
-        .catch(function () {
-          if (depth > 0) setTimeout(function () { attempt(depth - 1); }, 1500);
-        });
-    }
-    attempt(1);
+    if (read("localStorage", flag)) liked();
+    watch(key, function (n) { num.textContent = n; });
+    counter(key, false).then(function (n) {
+      if (!values[key] && !n) num.textContent = "0";
+    }).catch(function () {});
+    window.addEventListener("storage", function (e) { if (e.key === flag && e.newValue) liked(); });
+    btn.addEventListener("click", async function () {
+      if (read("localStorage", flag)) return liked();
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+      try {
+        await counter(key, true);
+        save("localStorage", flag, "1");
+        liked();
+        showToast("谢谢你的喜欢！");
+      } catch (_) {
+        btn.disabled = false;
+        showToast("未能确认点赞，请刷新后重试");
+      } finally { btn.removeAttribute("aria-busy"); }
+    });
   }
-
-  function initVisitStats() {
-    var siteBox = document.getElementById("visitSiteBox");
-    var siteEl = document.getElementById("visitSiteValue");
-    var pageBox = document.getElementById("visitPageBox");
-    var pageEl = document.getElementById("visitPageValue");
-    if (!siteBox && !pageBox) return;
-
-    var slug = new URLSearchParams(window.location.search).get("slug");
-    var pageKey = slug ? "post-" + slug : (body.dataset.page || "page");
-
-    function bind(key, box, el, delay) {
-      if (!box || !el) return;
-      setTimeout(function () {
-        abacusCounter(key, function (value) {
-          el.textContent = String(value);
-          box.style.display = "inline";
-        });
-      }, delay);
-    }
-
-    bind("site", siteBox, siteEl, 0);
-    bind("page-" + pageKey, pageBox, pageEl, 400);
-  }
-
-  /* ---------------- 文章浏览量（abacus 计数器） ---------------- */
 
   function formatViews(n) {
     n = Number(n) || 0;
@@ -553,7 +570,7 @@
   function initArticleViews(slug) {
     var el = document.getElementById("articleViews");
     if (!el || !slug) return;
-    abacusCounter("post-" + slug, function (value) {
+    watch("post-" + slug, function (value) {
       if (!(value > 0)) return;
       var num = el.querySelector("[data-views]");
       if (num) num.textContent = formatViews(value);
@@ -839,6 +856,7 @@
             "<span>" + icon("calendar") + esc(dateLong(post.date)) + "</span>" +
             "<span>" + icon("clock") + "约 " + readingTime(post.content) + " 分钟阅读</span>" +
             '<span class="article__views" id="articleViews" hidden title="文章浏览量">' + icon("eye") + '<b data-views>0</b> 次浏览</span>' +
+            '<button class="post-like" type="button" id="articleLike" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6-1 12 6 18-1 27 5 21 12Z"/></svg><span>点赞</span><b aria-live="polite">—</b></button>' +
             (post.updated && post.updated !== post.date ? "<span>更新于 " + esc(dateLong(post.updated)) + "</span>" : "") +
           "</div>" +
           '<ul class="tag-row article__tags">' + (post.tags || []).map(function (t) {
@@ -870,6 +888,7 @@
     addCopyButtons();
     renderRelated(post);
     initArticleViews(post.slug);
+    initLike(post.slug);
   }
 
   function relatedPosts(post) {
@@ -1130,22 +1149,8 @@
   }
 
   /* ---------------- 启动 ---------------- */
-  /* ---------------- 音乐播放器（QQ 音乐歌单） ---------------- */
-  var MUSIC_HOSTS = [
-    "https://api.qijieya.cn/meting/",
-    "https://api.injahow.cn/meting/"
-  ];
-  var MUSIC_PLAYLIST_ID = "8980432638";
+  /* ---------------- 音乐播放器 ---------------- */
   var MUSIC_VOL_KEY = "zidurile-music-vol";
-  var MUSIC_INDEX_KEY = "zidurile-music-index";
-  var MUSIC_COVER_SIZE = 500;
-  var MUSIC_UNAVAIL_KEY = "zidurile-music-unavail";
-  var MUSIC_COVER_KEY = "zidurile-music-cover";
-  function musicTrackId(url) {
-    var m = /[?&]id=([A-Za-z0-9]+)/.exec(url || "");
-    return m ? m[1] : "";
-  }
-
   function initMusicPlayer() {
     if (document.getElementById("musicPlayer")) return;
 
@@ -1153,9 +1158,9 @@
     root.className = "music-player";
     root.id = "musicPlayer";
     root.innerHTML =
-      '<section class="music-panel" id="musicPanel" hidden aria-label="QQ 音乐播放器">' +
+      '<section class="music-panel" id="musicPanel" hidden aria-label="音乐播放器">' +
         '<div class="music-panel__head">' +
-          '<span class="music-panel__label">' + icon("music") + "QQ 音乐歌单</span>" +
+          '<span class="music-panel__label">' + icon("music") + '随身听</span><button type="button" id="addAudio">添加本地音乐</button><input hidden type="file" id="audioFiles" accept="audio/*" multiple><a href="https://y.qq.com/n/ryqq/playlist/8980432638" target="_blank" rel="noopener noreferrer">QQ 音乐 ↗</a>' +
           '<button class="music-iconbtn" id="musicClose" type="button" aria-label="收起播放器">' + icon("close") + "</button>" +
         "</div>" +
         '<div class="music-hero">' +
@@ -1217,12 +1222,6 @@
     var loaded = false;
     var hasSrc = false;
     var wantPlay = false;
-    var skipGuard = 0;
-    var unavailSet = {};
-    try { unavailSet = JSON.parse(sessionStorage.getItem(MUSIC_UNAVAIL_KEY) || "{}") || {}; } catch (e) { unavailSet = {}; }
-    var probing = false;
-    var probedCount = 0;
-
     var vol = 0.8;
     try { var storedVol = localStorage.getItem(MUSIC_VOL_KEY); if (storedVol !== null) vol = Number(storedVol); } catch (e) {}
     if (!(vol >= 0 && vol <= 1)) vol = 0.8;
@@ -1271,7 +1270,7 @@
         if (toggleSrc) {
           toggleCoverEl.hidden = false;
           if (toggleCoverEl.getAttribute("src") !== toggleSrc) toggleCoverEl.src = toggleSrc;
-          try { localStorage.setItem(MUSIC_COVER_KEY, toggleSrc); } catch (e) {}
+
         } else {
           toggleCoverEl.hidden = true;
           toggleCoverEl.removeAttribute("src");
@@ -1300,7 +1299,6 @@
         el.classList.toggle("is-active", same);
         if (!same) el.classList.remove("is-playing");
       });
-      try { localStorage.setItem(MUSIC_INDEX_KEY, String(index)); } catch (e) {}
       hasSrc = false;
       root.classList.remove("is-playing");
       if (autoplay) {
@@ -1319,35 +1317,13 @@
       wantPlay = true;
       var p = audio.play();
       if (p && p.catch) p.catch(function (err) {
-        if (!wantPlay) return;
+        if (!wantPlay || err.name === "AbortError") return;
         wantPlay = false;
         setPlayState(false);
         if (err && err.name === "NotAllowedError") stateEl.textContent = "点击播放继续";
       });
     }
-    function nextPlayableIndex(from) {
-      if (!tracks.length) return from;
-      for (var k = 0; k < tracks.length; k++) {
-        var j = ((from + k) % tracks.length + tracks.length) % tracks.length;
-        if (!tracks[j].unavailable) return j;
-      }
-      return ((from % tracks.length) + tracks.length) % tracks.length;
-    }
-    function goNext(autoplay) { loadIndex(nextPlayableIndex(index + 1), autoplay); }
-
-    if (toggleCoverEl) {
-      toggleCoverEl.addEventListener("error", function () {
-        toggleCoverEl.hidden = true;
-        toggleCoverEl.removeAttribute("src");
-      });
-      try {
-        var cachedCover = localStorage.getItem(MUSIC_COVER_KEY);
-        if (cachedCover) {
-          toggleCoverEl.hidden = false;
-          toggleCoverEl.src = cachedCover;
-        }
-      } catch (e) {}
-    }
+    function goNext(autoplay) { loadIndex(index + 1, autoplay); }
 
     coverEl.addEventListener("error", function () {
       var t = tracks[index];
@@ -1374,27 +1350,11 @@
     });
     audio.addEventListener("play", function () { setPlayState(true); });
     audio.addEventListener("pause", function () { setPlayState(false); });
-    audio.addEventListener("playing", function () { skipGuard = 0; });
     audio.addEventListener("ended", function () { goNext(true); });
     audio.addEventListener("error", function () {
-      if (!wantPlay) return;
-      var bad = tracks[index];
-      if (bad) {
-        bad.unavailable = true;
-        unavailSet[bad.id || musicTrackId(bad.url)] = 1;
-        saveUnavail();
-        markItem(bad);
-        updateCount();
-      }
-      skipGuard++;
-      if (skipGuard > tracks.length) {
-        wantPlay = false;
-        stateEl.textContent = "歌单暂时无法播放";
-        showToast("歌单暂时无法播放，请稍后再试");
-        return;
-      }
-      if (skipGuard === 1) showToast("部分曲目暂不可播放，已自动跳过");
-      goNext(true);
+      wantPlay = hasSrc = false;
+      setPlayState(false);
+      stateEl.textContent = "播放失败，请重试或切换曲目";
     });
 
     playBtn.addEventListener("click", function () {
@@ -1429,78 +1389,6 @@
       muteBtn.setAttribute("aria-label", audio.muted ? "取消静音" : "静音");
     });
 
-    function saveUnavail() {
-      try { sessionStorage.setItem(MUSIC_UNAVAIL_KEY, JSON.stringify(unavailSet)); } catch (e) {}
-    }
-    function markItem(t) {
-      var i = tracks.indexOf(t);
-      if (i < 0) return;
-      var btn = listEl.querySelector('.music-item[data-index="' + i + '"]');
-      if (!btn) return;
-      btn.classList.toggle("is-unavailable", !!t.unavailable);
-      if (t.unavailable) btn.setAttribute("aria-disabled", "true");
-      else btn.removeAttribute("aria-disabled");
-    }
-    function updateCount() {
-      if (!tracks.length) return;
-      var playable = 0;
-      for (var i = 0; i < tracks.length; i++) if (!tracks[i].unavailable) playable++;
-      countEl.textContent = probing ? "检测中 " + probedCount + "/" + tracks.length : playable + " / " + tracks.length + " 首可播";
-    }
-    function checkTrack(t, cb) {
-      var a = new Audio();
-      var settled = false;
-      var timer = setTimeout(function () { finish("unknown"); }, 12000);
-      function finish(state) {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        a.onloadedmetadata = null;
-        a.onerror = null;
-        try { a.removeAttribute("src"); a.load(); } catch (e) {}
-        cb(state);
-      }
-      a.preload = "metadata";
-      a.onloadedmetadata = function () { finish("ok"); };
-      a.onerror = function () { finish("bad"); };
-      a.src = t.url;
-      a.load();
-    }
-    function probeAvailability() {
-      if (probing) return;
-      var queue = tracks.filter(function (t) { return !t.unavailable; });
-      if (!queue.length) { updateCount(); return; }
-      probing = true;
-      probedCount = 0;
-      updateCount();
-      var active = 0;
-      var MAX = 5;
-      function pump() {
-        while (active < MAX && queue.length) {
-          (function (t) {
-            active++;
-            checkTrack(t, function (state) {
-              active--;
-              probedCount++;
-              if (state === "bad") {
-                t.unavailable = true;
-                unavailSet[t.id || musicTrackId(t.url)] = 1;
-                saveUnavail();
-                markItem(t);
-              }
-              updateCount();
-              pump();
-            });
-          })(queue.shift());
-        }
-        if (active === 0 && !queue.length) {
-          probing = false;
-          updateCount();
-        }
-      }
-      pump();
-    }
-
     function renderList() {
       listEl.innerHTML = tracks.map(function (t, i) {
         return "<li>" +
@@ -1530,59 +1418,30 @@
       var btn = e.target.closest(".music-item");
       if (!btn) return;
       var i = Number(btn.getAttribute("data-index"));
-      var t = tracks[i];
-      if (t && t.unavailable) {
-        showToast("该曲目暂不可播放，已标记为不可播");
-        return;
-      }
       loadIndex(i, true);
     });
 
     function loadPlaylist() {
       if (loaded) return;
       loaded = true;
-      var hostIndex = 0;
-      function attempt() {
-        var url = MUSIC_HOSTS[hostIndex] + "?server=tencent&type=playlist&id=" + MUSIC_PLAYLIST_ID;
-        fetch(url).then(function (r) {
-          if (!r.ok) throw new Error("http " + r.status);
-          return r.json();
-        }).then(function (data) {
-          if (!Array.isArray(data) || !data.length) throw new Error("empty");
-          tracks = data.map(function (x) {
-            var m = /[?&]id=([A-Za-z0-9]+)/.exec(x.pic || "");
-            var mid = m ? m[1] : "";
-            var hi = mid
-              ? "https://y.qq.com/music/photo_new/T002R" + MUSIC_COVER_SIZE + "x" + MUSIC_COVER_SIZE + "M000" + mid + ".jpg"
-              : "";
-            var sm = mid
-              ? "https://y.qq.com/music/photo_new/T002R150x150M000" + mid + ".jpg"
-              : "";
-            var tid = musicTrackId(x.url);
-            return { name: x.name, artist: x.artist, url: x.url, pic: x.pic, picHi: hi, picSm: sm, id: tid, unavailable: !!unavailSet[tid] };
-          });
-          renderList();
-          countEl.textContent = tracks.length + " 首";
-          var saved = 0;
-          try { saved = Number(localStorage.getItem(MUSIC_INDEX_KEY) || 0) || 0; } catch (e) {}
-          if (saved >= tracks.length) saved = 0;
-          loadIndex(saved, false);
-          updateCount();
-          probeAvailability();
-        }).catch(function () {
-          hostIndex++;
-          if (hostIndex < MUSIC_HOSTS.length) attempt();
-          else {
-            loaded = false;
-            titleEl.textContent = "歌单加载失败";
-            artistEl.textContent = "请稍后重试";
-            stateEl.textContent = "";
-            showToast("歌单加载失败，请稍后再试");
-          }
-        });
-      }
-      attempt();
+      tracks.push({name: "夜读", artist: "博客电台 · 原创纯音乐", url: "assets/audio/night.mp3", pic: SITE.avatar});
+      renderList();
+      countEl.textContent = tracks.length + " 首";
+      loadIndex(0, false);
     }
+    $("#addAudio").onclick = function () { $("#audioFiles").click(); };
+    $("#audioFiles").onchange = function () {
+      var start = tracks.length;
+      Array.from(this.files).forEach(function (file) {
+        if (file.type && !file.type.startsWith("audio/")) return;
+        tracks.push({name: file.name.replace(/\.[^.]+$/, ""), artist: "本地音乐 · 仅本页", url: URL.createObjectURL(file), pic: SITE.avatar});
+      });
+      this.value = "";
+      if (tracks.length === start) return showToast("请选择音频文件");
+      renderList();
+      countEl.textContent = tracks.length + " 首";
+      loadIndex(start, true);
+    };
 
     function openPanel() {
       panel.hidden = false;

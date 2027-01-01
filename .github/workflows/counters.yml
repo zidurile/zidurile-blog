@@ -1,0 +1,26 @@
+name: Save blog counters
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: blog-counters
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch origin stats
+          git restore --source=FETCH_HEAD -- assets/stats.json
+          python3 .github/snapshot.py
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add assets/stats.json
+          if ! git diff --cached --quiet FETCH_HEAD -- assets/stats.json; then
+            commit=$(git commit-tree "$(git write-tree)" -p FETCH_HEAD -m "Update public counters")
+            git push origin $commit:refs/heads/stats
+          fi
