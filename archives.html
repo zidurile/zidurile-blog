@@ -25,14 +25,19 @@
 
   <main id="main">
     <div class="page-head">
-      <div class="container container--narrow">
+      <div class="container">
         <span class="eyebrow">Archives</span>
         <h1 class="page-head__title">归档</h1>
         <p class="page-head__desc">所有文章按年份整理，写作有先后，线索也该有顺序</p>
       </div>
     </div>
     <section class="archive">
-      <div class="container container--narrow" id="archive-root"></div>
+      <div class="container">
+        <div class="archive-layout">
+          <div id="archive-root"></div>
+          <aside class="archive-side" id="archive-rail" aria-label="年份索引"></aside>
+        </div>
+      </div>
     </section>
   </main>
 
