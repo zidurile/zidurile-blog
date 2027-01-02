@@ -1675,14 +1675,13 @@
     var el = document.createElement("div");
     el.className = "runtime-float";
     el.id = "runtimeFloat";
-    el.setAttribute("role", "status");
+    el.setAttribute("role", "timer");
     el.setAttribute("aria-label", "博客运行时长");
     el.title = "拖动可移动，双击复位";
     el.innerHTML =
-      '<span class="runtime-float__icon">' + icon("clock") + "</span>" +
       '<span class="runtime-float__body">' +
-        '<span class="runtime-float__label">已运行</span>' +
-        '<span class="runtime-float__time"><b data-rt="d">0</b> 天 <b data-rt="h">00</b>:<b data-rt="m">00</b>:<b data-rt="s">00</b></span>' +
+        '<span class="runtime-float__days">运行 <b data-rt="d"></b> 天</span>' +
+        '<span class="runtime-float__time"><b data-rt="h"></b>:<b data-rt="m"></b>:<b data-rt="s"></b></span>' +
       "</span>";
     document.body.appendChild(el);
 
@@ -1696,7 +1695,13 @@
       };
       Object.keys(map).forEach(function (k) {
         var node = el.querySelector('[data-rt="' + k + '"]');
-        if (node) node.textContent = map[k];
+        if (!node || node.textContent === String(map[k])) return;
+        var changed = !!node.textContent;
+        node.textContent = map[k];
+        if (changed && node.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          node.animate([{ transform: "translateY(3px)", opacity: 0.45 }, { transform: "none", opacity: 1 }],
+            { duration: 200, easing: "ease-out" });
+        }
       });
     }
     tick();
