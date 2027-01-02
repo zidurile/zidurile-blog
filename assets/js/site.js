@@ -677,10 +677,11 @@
         '<div class="notice-meta"><span>' + icon("calendar") + "更新于 " + esc(latest ? dateShort(latest.date) : "—") + "</span>" +
         '<a class="notice-link" href="about.html">关于我' + icon("arrowRight") + "</a></div>",
         "widget--notice") +
+      '<section class="widget month" id="blogMonth" aria-label="文章日历"></section>' +
       widget("最新文章", "clock", latestPostsWidget("", 5)) +
       widget("分类", "folder", categoryWidget()) +
       widget("标签", "tag", tagWidget(12) +
-        '<a class="widget-more" href="tags.html">全部 ' + tCount + " 个标签" + icon("arrowRight") + "</a>") +
+        '<a class="widget-more" href="tags.html">全部 ' + tCount + " 个标签</a>") +
       widget("站点速览", "layers",
         '<dl class="widget-facts">' +
           "<div><dt>文章</dt><dd>" + POSTS.length + "</dd></div>" +
@@ -695,6 +696,57 @@
           '<span class="random-post__excerpt">' + esc(random.excerpt) + "</span>" +
           '<span class="read-more">去看看' + icon("arrowRight") + "</span>" +
         "</a>") : "");
+    mountCalendar($("#blogMonth"));
+  }
+
+  function mountCalendar(root) {
+    var first = new Date();
+    first.setDate(1);
+    var selected = "";
+    function key(d) {
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+    function draw() {
+      var today = key(new Date());
+      var year = first.getFullYear(), month = first.getMonth();
+      var html = '<div class="month-head"><button data-step="-1" aria-label="上个月">‹</button>' +
+        '<button data-step="0" title="回到今天" aria-live="polite">' + year + '年' + (month+1) + '月</button>' +
+        '<button data-step="1" aria-label="下个月">›</button></div><div class="month-days">';
+      "日一二三四五六".split("").forEach(function (day) { html += "<small>" + day + "</small>"; });
+      var offset = first.getDay();
+      var cells = 7 * Math.ceil((offset + new Date(year, month+1, 0).getDate()) / 7);
+      for (var i = 0; i < cells; i++) {
+        var date = new Date(year, month, 1 + i - offset);
+        var id = key(date);
+        var count = POSTS.filter(function (p) { return dateShort(p.date) === id; }).length;
+        var tag = count ? "button" : "span";
+        html += "<" + tag + (date.getMonth() !== month ? ' class="outside"' : '') +
+          (id === today ? ' aria-current="date"' : '') +
+          (count ? ' data-date="' + id + '" aria-pressed="' + (id === selected) + '" aria-label="' + id + '，' + count + ' 篇文章"' : '') +
+          ">" + date.getDate() + "</" + tag + ">";
+      }
+      root.innerHTML = html + "</div>" + POSTS.filter(function (p) {
+        return selected && dateShort(p.date) === selected;
+      }).map(function (p) {
+        return '<a href="' + articleHref(p) + '">' + esc(p.title) + '</a>';
+      }).join("");
+    }
+    root.addEventListener("click", function (event) {
+      var btn = event.target.closest("button");
+      if (!btn) return;
+      if (btn.dataset.date) {
+        selected = selected === btn.dataset.date ? "" : btn.dataset.date;
+      } else {
+        var step = Number(btn.dataset.step);
+        if (step) first.setMonth(first.getMonth() + step);
+        else { first = new Date(); first.setDate(1); }
+        selected = "";
+      }
+      draw();
+      var attr = btn.dataset.date ? "data-date" : "data-step";
+      root.querySelector("[" + attr + '="' + btn.getAttribute(attr) + '"]').focus({preventScroll:true});
+    });
+    draw();
   }
 
   function runtimeDays() {
@@ -1087,7 +1139,7 @@
     host.innerHTML =
       widget("最新文章", "clock", latestPostsWidget(post.slug, 4)) +
       widget("标签", "tag", tagWidget(10) +
-        '<a class="widget-more" href="tags.html">全部标签' + icon("arrowRight") + "</a>");
+        '<a class="widget-more" href="tags.html">全部标签</a>');
   }
 
   function relatedPosts(post) {
@@ -1358,7 +1410,7 @@
     root.innerHTML =
       '<section class="music-panel" id="musicPanel" hidden aria-label="音乐播放器">' +
         '<div class="music-panel__head">' +
-          '<span class="music-panel__label">' + icon("music") + '随身听</span><button type="button" id="addAudio">添加本地音乐</button><input hidden type="file" id="audioFiles" accept="audio/*" multiple><a href="https://y.qq.com/n/ryqq/playlist/8980432638" target="_blank" rel="noopener noreferrer">QQ 音乐 ↗</a>' +
+          '<span class="music-panel__label">' + icon("music") + '随身听</span><button type="button" id="addAudio">添加本地音乐</button><input hidden type="file" id="audioFiles" accept="audio/*" multiple>' +
           '<button class="music-iconbtn" id="musicClose" type="button" aria-label="收起播放器">' + icon("close") + "</button>" +
         "</div>" +
         '<div class="music-hero">' +
@@ -1622,7 +1674,7 @@
     function loadPlaylist() {
       if (loaded) return;
       loaded = true;
-      tracks.push({name: "夜读", artist: "博客电台 · 原创纯音乐", url: "assets/audio/night.mp3", pic: SITE.avatar});
+      tracks.push({name: "A Mozart Reincarnated (莫扎特的重生)", artist: "Ennio Morricone", url: "assets/audio/mozart.mp3", pic: "assets/audio/mozart.jpg"});
       renderList();
       countEl.textContent = tracks.length + " 首";
       loadIndex(0, false);
@@ -1665,7 +1717,7 @@
     setFill(volEl, vol * 100);
 
     var eager = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1200); };
-    eager(function () { loadPlaylist(); }, { timeout: 3000 });
+    loadPlaylist();
   }
 
   var RUNTIME_POS_KEY = "zidurile-runtime-pos";

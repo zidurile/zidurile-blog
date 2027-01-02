@@ -2640,3 +2640,18 @@ a.stat-item:hover { transform: translateY(-2px); border-color: var(--primary-lin
   .widget { padding: 16px 15px 14px; }
   .footer-inner { grid-template-columns: 1fr; }
 }
+
+.widget-more, .month a { display:block; margin-top:12px; font-size:.84rem; color:var(--text-2); }
+.widget-more:hover, .month a:hover { color:var(--primary); }
+.month-head, .month-days { display:grid; align-items:center; text-align:center; }
+.month-head { grid-template-columns:32px 1fr 32px; margin-bottom:10px; }
+.month button { color:inherit; font:inherit; background:none; border:0; padding:0; cursor:pointer; }
+.month-head button { height:32px; font-weight:500; border-radius:8px; }
+.month-head button[aria-label] { font-size:20px; color:var(--text-2); }
+.month-days { grid-template-columns:repeat(7,1fr); row-gap:3px; font-size:.84rem; font-variant-numeric:tabular-nums; }
+.month-days > * { position:relative; justify-self:center; width:30px; line-height:30px; border-radius:50%; }
+.month-days small { color:var(--text-3); margin-bottom:4px; }
+.month-days .outside { opacity:.45; }
+.month-days [aria-current] { outline:1px solid var(--primary); color:var(--primary); }
+.month button:hover, .month button[aria-pressed=true] { background:var(--primary-soft); color:var(--primary); }
+.month-days button::after { content:""; position:absolute; bottom:2px; left:calc(50% - 2px); width:4px; height:4px; border-radius:50%; background:var(--primary); }
